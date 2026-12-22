@@ -32,7 +32,9 @@ jobs:
         with:
           python-version: '3.13'
       - name: Verify decoding and session boundaries
-        run: python Tools/dukascopy-collect-checks.py
+        run: |
+          python Tools/dukascopy-collect-checks.py
+          node Tools/dukascopy-session-date-checks.cjs
       - name: Collect original Dukascopy BID H1 and validate closed FX sessions
         env:
           SYMBOLS: ${{ inputs.symbols }}

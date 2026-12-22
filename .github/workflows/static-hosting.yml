@@ -117,7 +117,9 @@ jobs:
             fi
           fi
       - name: Verify Dukascopy is the only active H4 provider
-        run: node Tools/dukascopy-publication-checks.cjs artifacts/public-site
+        run: |
+          node Tools/dukascopy-publication-checks.cjs artifacts/public-site
+          node Tools/fm-outlook-live-checks.cjs artifacts/public-site
       - name: Exclude obsolete generated JSON from the free hosting bundle
         run: |
           node Tools/prune-static-output.cjs artifacts/public-site artifacts/unpublished-json

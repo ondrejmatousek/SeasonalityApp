@@ -43,8 +43,11 @@ function overlay(site, source) {
         const daily = groups.get(key + ':D1') || [];
         const hourly = groups.get(key + ':H4') || [];
         assert.ok(daily.length >= 100 && hourly.length >= 100, 'Insufficient independent Dukascopy history for ' + key);
-        const bars = daily.map(row => ({ ...quote(row), date: isFx ? nyDate(row.timestamp + 86400) : iso(row.timestamp).slice(0, 10) }));
-        assert.ok(bars.every(bar => bar.date < asOf));
+        const closed = daily.map(row => ({ ...quote(row), date: isFx ? nyDate(row.timestamp + 86400) : iso(row.timestamp).slice(0, 10) }));
+        // Between NY17 close and Prague midnight the finished FX session still carries today's date.
+        // D1 consumers only use dates before asOf, so publish that one bar with the next snapshot.
+        const bars = closed.filter(bar => bar.date < asOf);
+        assert.ok(closed.length - bars.length <= 1 && closed.slice(bars.length).every(bar => bar.date === asOf), 'Future Dukascopy D1 ' + key);
         assert.ok(Date.parse(asOf) - Date.parse(bars.at(-1).date) <= 7 * 86400000, 'Stale Dukascopy D1 ' + key);
         const h4Bars = hourly.slice(-2200).map(row => ({ ...quote(row), date: iso(row.timestamp), endDate: iso(row.timestamp + 14400) }));
         const latest = bars.at(-1);
