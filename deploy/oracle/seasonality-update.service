@@ -1,0 +1,15 @@
+[Unit]
+Description=Download the newest checked Seasonality website
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=seasonality
+ExecStart=/usr/bin/python3 -I /srv/seasonality/app/update.py
+TimeoutStartSec=300
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/seasonality/www
