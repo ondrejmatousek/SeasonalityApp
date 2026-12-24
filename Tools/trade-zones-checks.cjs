@@ -60,12 +60,14 @@ const pristine=JSON.stringify(h),rows=Object.values(h.prices).filter(p=>p.status
 for(const p of Object.values(h.prices).filter(p=>p.status==='ready'))for(const tf of ['D1','W1'])for(const options of [{},{bounds:'body-wick'},{volumeWindow:3}]){
  const found=Z.detect(p,tf,h.asOf,options),keys=found.map(z=>JSON.stringify([z.timeframe,z.type,z.lower,z.upper,z.confirmedAt]));assert.equal(new Set(keys).size,keys.length,'No duplicate physical zones for any instrument/timeframe/parameter variant');
 }
-const cad=Z.detect(h.prices.CADJPY,'D1',h.asOf).filter(z=>z.baseDate==='2025-12-04'&&z.confirmedAt==='2025-12-09'&&z.type==='demand');assert.equal(cad.length,0,'CADJPY screenshot zone already mitigated by a wick must be absent');
+// Reviewed screenshots stay on the exact provider candles they were captured from.
+const reviewed=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'fixtures/trade-zones-oanda-2026-10-24.json')));
+const cad=Z.detect(reviewed.prices.CADJPY,'D1',reviewed.asOf).filter(z=>z.baseDate==='2025-12-04'&&z.confirmedAt==='2025-12-09'&&z.type==='demand');assert.equal(cad.length,0,'CADJPY screenshot zone already mitigated by a wick must be absent');
 // The screenshot was captured after October 16. Future live candles may correctly
 // invalidate this zone; they must not change the historical screenshot regression.
 // Live-snapshot invariants above/below still exercise ALL current provider bars.
-const screenshotAsOf='2026-10-17',screenshotBars=h.prices.NZDCHF.bars.filter(b=>b.date<screenshotAsOf);
-const screenshotNzd={...h.prices.NZDCHF,weekly:undefined,bars:screenshotBars,latestClose:screenshotBars.at(-1).close};
+const screenshotAsOf='2026-10-17',screenshotBars=reviewed.prices.NZDCHF.bars.filter(b=>b.date<screenshotAsOf);
+const screenshotNzd={...reviewed.prices.NZDCHF,weekly:undefined,bars:screenshotBars,latestClose:screenshotBars.at(-1).close};
 const nzd=Z.detect(screenshotNzd,'D1',screenshotAsOf).filter(z=>z.type==='supply'&&z.confirmedAt==='2026-10-02');
 assert.equal(nzd.length,1,'NZDCHF screenshot: only one zone for the September 30 origin');
 assert.equal(nzd[0].baseDate,'2026-09-30');assert.equal(nzd[0].baseEnd,'2026-09-30');
@@ -77,7 +79,7 @@ const hitNzd={...screenshotNzd,bars:[...screenshotBars,{date:screenshotAsOf,open
 const afterHit=Z.detect(hitNzd,'D1','2026-10-18');
 assert.ok(!afterHit.some(z=>z.type==='supply'&&['2026-09-29','2026-09-30'].includes(z.baseDate)&&z.confirmedAt==='2026-10-02'),'A 25% hit of the selected candle never resurrects the wider base');
 assert.ok(rows.some(z=>z.kind==='base'),'Continuation bases without opposing candles remain supported');
-const cadLife=Z.lifecycle(h.prices.CADJPY.bars,'demand',110.604,111.401,'2025-12-09');assert.equal(cadLife.invalid,true);assert.equal(cadLife.invalidatedAt,'2026-08-03','First invalidating wick in the screenshot is on August 3');
+const cadLife=Z.lifecycle(reviewed.prices.CADJPY.bars,'demand',110.604,111.401,'2025-12-09');assert.equal(cadLife.invalid,true);assert.equal(cadLife.invalidatedAt,'2026-08-03','First invalidating wick in the screenshot is on August 3');
 for(const r of rows)assert.ok(r.maxPenetration<.25,'Every returned D1/W1 zone survives the daily-wick threshold');
 assert.ok(rows.length>0);assert.ok(rows.every(r=>r.lower<r.upper&&r.confirmedAt<h.asOf&&r.session.state==='unknown'));assert.equal(JSON.stringify(h),pristine);
 console.log('PASS: zone-first origins/bases, optional close-only BOS, confirmed past pivots, source-volume averaging, missing data, no lookahead, W1 completeness, refinement containment and unchanged HTF snapshot. '+rows.length+' live-snapshot candidates.');
