@@ -54,6 +54,7 @@ function commit(contextFile){
  const e=evidence(contextFile),candidate=read('artifacts/morning-site/data/manifest.json');
  check(JSON.stringify(candidate.marketDailySql)===JSON.stringify(e.c),'Candidate SQL provenance mismatch');
  const current=read('data/generated/site/data/manifest.json');
+ check(!current.dukascopyDaily,'Retired: Dukascopy daily analytics owns this publication');
  if(!guardGeneration(e.c,current.marketDailySql))return {published:false,duplicate:true,generationId:e.c.generationId};
  const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
  check(!git('diff','--cached','--name-only'),'Refusing pre-existing staged edits');

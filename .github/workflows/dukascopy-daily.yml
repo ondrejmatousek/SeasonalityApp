@@ -1,6 +1,15 @@
 name: Dukascopy daily analytics
+# The only daily price refresh: Yahoo stocks into SQL plus Dukascopy FX/CFD. No external collector involved.
 on:
+  schedule:
+    # After the US close and the 22:23 UTC Dukascopy collection. GitHub may start it hours late.
+    - cron: '41 3 * * *'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Commit the verified result; off only calculates and checks
+        type: boolean
+        default: true
 permissions:
   contents: write
   actions: read
@@ -10,55 +19,63 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.event_name == 'schedule' && 'master' || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Require complete independently stored Dukascopy history
+      - name: Build and check daily rules
+        run: |
+          echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          node Tools/dukascopy-daily-checks.cjs
+          node Tools/morning-health-checks.cjs
+          dotnet build SeasonalityApp.slnx -c Release
+          dotnet build Tools/DukascopyImport/DukascopyImport.csproj -c Release
+      - name: Export stored Dukascopy candles
         env:
           SEASONALITY_H4_SQL_CONNECTION: ${{ secrets.SEASONALITY_H4_SQL_CONNECTION }}
+        run: dotnet Tools/DukascopyImport/bin/Release/net10.0/DukascopyImport.dll --export --output artifacts/dukascopy-sql/source.json
+      - name: Restore immutable V3 forecast ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          dotnet build Tools/DukascopyImport/DukascopyImport.csproj -c Release
-          dotnet Tools/DukascopyImport/bin/Release/net10.0/DukascopyImport.dll --export --output artifacts/dukascopy-sql/source.json
-          node Tools/dukascopy-daily-bundle.cjs artifacts/dukascopy-sql/source.json artifacts/dukascopy-daily
-      - name: Refresh Yahoo stocks and export cached COT with independent Dukascopy daily history
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=1&name=seasonality-v3-live-ledger" --jq '[.artifacts[] | select(.expired == false)] | first | .workflow_run.id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name seasonality-v3-live-ledger --dir artifacts/v3-live-ledger
+          elif [ -s data/generated/site/data/screener/v3-live-ledger.json ]; then
+            mkdir -p artifacts/v3-live-ledger
+            cp data/generated/site/data/screener/v3-live-ledger.json artifacts/v3-live-ledger/ledger.json
+          fi
+      - name: Refresh Yahoo stocks, calculate and verify all daily outputs
         env:
           ConnectionStrings__DefaultConnection: ${{ secrets.SEASONALITY_D1_SQL_CONNECTION }}
-          StaticExport__VerifiedCotSite: data/generated/site
-          MarketData__BundlePath: artifacts/dukascopy-daily/manifest.json
-        run: |
-          dotnet bin/Release/net10.0/SeasonalityApp.dll --update-once --stock-refresh-report artifacts/stock-refresh/latest.json
-          dotnet bin/Release/net10.0/SeasonalityApp.dll --export-static --output artifacts/dukascopy-daily-site
-          node -e "const fs=require('fs'),a=require('./Tools/apply-market-sources.cjs'),dir='artifacts/dukascopy-daily-site',m=JSON.parse(fs.readFileSync(dir+'/data/manifest.json'));m.stockSnapshotAt=m.exportedAt;m.sourceSnapshotAt=m.exportedAt;a.saveManifest(dir,m);a.apply(dir,'artifacts/dukascopy-daily/manifest.json')"
-      - name: Calculate and verify seasonal outputs and independent price zones
-        run: |
-          node Tools/build-screener.cjs artifacts/dukascopy-daily-site
-          node Tools/build-opportunities.cjs artifacts/dukascopy-daily-site
-          node -e "const fs=require('fs'),a=require('./Tools/apply-market-sources.cjs');const dir='artifacts/dukascopy-daily-site',m=JSON.parse(fs.readFileSync(dir+'/data/manifest.json')),p=JSON.parse(fs.readFileSync('data/generated/site/data/manifest.json'));m.zonePrices=p.zonePrices;const file=dir+p.zonePrices.path;fs.mkdirSync(require('path').dirname(file),{recursive:true});fs.copyFileSync('data/generated/site'+p.zonePrices.path,file);a.saveManifest(dir,m)"
-          node Tools/dukascopy-zone-snapshot.cjs artifacts/dukascopy-daily-site artifacts/dukascopy-sql/source.json
-          node Tools/raw-seasonality-checks.cjs artifacts/dukascopy-daily-site
-          node Tools/prune-static-output.cjs artifacts/dukascopy-daily-site artifacts/dukascopy-daily-unpublished
-          node Tools/static-site-checks.cjs artifacts/dukascopy-daily-site
+        run: node Tools/dukascopy-daily-run.cjs --build
       - name: Commit verified daily output
-        run: |
-          cp -a artifacts/dukascopy-daily-site/. data/generated/site/
-          mkdir -p data/dukascopy-daily
-          cp -a artifacts/dukascopy-daily/. data/dukascopy-daily/
-          git config user.name seasonality-data-bot
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/generated/site data/dukascopy-daily
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Publish verified Dukascopy daily analytics'
-          git push origin HEAD:master
+        id: publish
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || inputs.publish)
+        run: node Tools/dukascopy-daily-run.cjs --publish
+      - name: Record failure for the Data view
+        if: failure()
+        run: node Tools/finalize-morning-health.cjs
+        env:
+          JOB_STATUS: ${{ job.status }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          FAILURE_STAGE: Dukascopy daily analytics
       - uses: actions/upload-artifact@v4
+        if: always() && (steps.publish.outcome == 'success' || failure())
         with:
-          name: dukascopy-daily-publication
-          path: artifacts/stock-refresh/latest.json
-          retention-days: 2
+          name: daily-health
+          path: artifacts/daily-health/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: steps.publish.outcome == 'success'
+        with:
+          name: seasonality-v3-live-ledger
+          path: artifacts/v3-live-ledger/ledger.json
+          retention-days: 90

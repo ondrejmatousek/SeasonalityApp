@@ -1,9 +1,8 @@
 name: Morning analytics
 
+# Retired 2026-12-24: the external TradingView collector stopped on 2026-10-24.
+# Daily prices come from "Dukascopy daily analytics"; this queue worker is manual only and cannot publish over it.
 on:
-  schedule:
-    # MCP dispatches after persisting a receipt; this slot recovers an interrupted dispatch.
-    - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       sql_inbox_shadow:

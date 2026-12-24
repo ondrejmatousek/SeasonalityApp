@@ -23,8 +23,8 @@ function publish({site='artifacts/morning-site',healthDir='artifacts/daily-healt
  if(fs.existsSync(destination))fs.renameSync(destination,destination+'.previous');
  fs.renameSync(staging,destination);
  if(fs.existsSync(destination+'.previous'))fs.rmSync(path.resolve(destination+'.previous'),{recursive:true});
- fs.mkdirSync(state,{recursive:true});const overlays=path.join(root,'daily-ingestion');
- for(const name of fs.readdirSync(overlays))if(/^[A-Z]+\.json$/.test(name))fs.copyFileSync(path.join(overlays,name),path.join(state,name));
+ if(state){fs.mkdirSync(state,{recursive:true});const overlays=path.join(root,'daily-ingestion');
+  for(const name of fs.readdirSync(overlays))if(/^[A-Z]+\.json$/.test(name))fs.copyFileSync(path.join(overlays,name),path.join(state,name));}
  h.published=true;h.publication='Generated files prepared for commit; hosting remains separate';write(healthDir,h);
  return {published:true,files:files.size};
 }

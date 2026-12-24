@@ -36,8 +36,11 @@ def market_hour(timestamp):
     return local.weekday() < 4 or local.weekday() == 4 and local.hour < 17 or local.weekday() == 6 and local.hour >= 17
 
 
-def decode(body, shift=3600000):
-    """Decode only observed rows. Provider time deltas never create synthetic bars."""
+def decode(body, shift=3600000, rejected=None):
+    """Decode only observed rows. Provider time deltas never create synthetic bars.
+
+    Invalid OHLC stops the collection; the history seed passes a list to record and skip such bars instead.
+    """
     data = json.loads(body, parse_float=decimal.Decimal)
     keys = ('opens', 'highs', 'lows', 'closes', 'volumes')
     count = len(data['times'])
@@ -68,6 +71,9 @@ def decode(body, shift=3600000):
             raise ValueError('Invalid volume')
         o, h, low, c = prices
         if low <= 0 or low > min(o, c) or h < max(o, c):
+            if rejected is not None:
+                rejected.append(timestamp // 1000)
+                continue
             raise ValueError('Invalid H1 OHLC geometry')
         rows.append(dict(timestamp=timestamp // 1000, open=o, high=h, low=low, close=c, volume=float(volume)))
     return rows
@@ -144,7 +150,7 @@ def fetch(root, symbol, month, now):
     return dict(symbol=symbol, month=f'{year}-{number:02d}', url=url, file=relative, sha256=sha(body), rows=rows)
 
 
-def fetch_daily(root, symbol, year, now):
+def fetch_daily(root, symbol, year, now, rejected=None):
     code = CODES[symbol]
     url = f'https://jetta.dukascopy.com/v1/candles/day/{code}/BID/{year}'
     if year == now.year:
@@ -162,7 +168,7 @@ def fetch_daily(root, symbol, year, now):
             if response.status != 200 or len(body) > 2 * 1024 * 1024:
                 raise ValueError(f'Daily source HTTP {response.status}')
         target.write_bytes(body)
-    rows = decode(body, 86400000)
+    rows = decode(body, 86400000, rejected)
     if not rows or any(dt.datetime.fromtimestamp(row['timestamp'], UTC).year != year for row in rows):
         raise ValueError('Daily source year mismatch')
     closed = [dict(**row, date=dt.datetime.fromtimestamp(row['timestamp'], UTC).date().isoformat(), endTimestamp=row['timestamp'] + 86400) for row in rows if row['timestamp'] + 86400 <= now.timestamp() - 60]

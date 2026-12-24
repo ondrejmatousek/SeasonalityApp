@@ -52,7 +52,6 @@ jobs:
             artifact=daily-health
             if [ "$SOURCE_WORKFLOW" = 'Weekly COT refresh' ]; then artifact=cot-publication; fi
             if [ "$SOURCE_WORKFLOW" = 'Dukascopy market collection' ]; then artifact=dukascopy-sql-source; fi
-            if [ "$SOURCE_WORKFLOW" = 'Dukascopy daily analytics' ]; then artifact=dukascopy-daily-publication; fi
             count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" --jq "[.artifacts[] | select(.name == \"$artifact\")] | length")
             if [ "$count" -gt 0 ]; then echo 'run=true' >> "$GITHUB_OUTPUT"; else echo 'run=false' >> "$GITHUB_OUTPUT"; fi
           fi
@@ -125,7 +124,7 @@ jobs:
           node Tools/prune-static-output.cjs artifacts/public-site artifacts/unpublished-json
           node Tools/static-site-checks.cjs artifacts/public-site
       - name: Overlay this morning's report including failed runs (keep last good analytics)
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Morning analytics'
+        if: github.event_name == 'workflow_run' && (github.event.workflow_run.name == 'Morning analytics' || github.event.workflow_run.name == 'Dukascopy daily analytics')
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN: ${{ github.event.workflow_run.id }}

@@ -1,5 +1,7 @@
 # Morning analytics
 
+> Retired 2026-12-24, replaced by [Dukascopy daily analytics](dukascopy-daily.md). Kept for reference.
+
 The `Morning analytics` workflow (`.github/workflows/seasonality-update.yml`) runs at `0 4 * * *` and `0 5 * * *` UTC. A Europe/Prague DST gate selects exactly the matching 06:00 cron; a delayed GitHub runner is not discarded just because it starts after 07:00. GitHub scheduling is best-effort, not a guaranteed execution time. Manual workflow_dispatch bypasses only the scheduling gate, not data freshness or quality gates.
 
 ## Sources and persistent state

@@ -8,14 +8,16 @@
   return report.status;
  }
  function steps(h,manifest){
-  const sql=h.marketDailySql,live=manifest?.marketDailySql;
-  const matches=Boolean(h.published&&h.mode==='live'&&sql&&live&&['generationId','receiptId','payloadSha256','auditSha256','stateSha256'].every(k=>sql[k]!=null&&sql[k]===live[k]));
+  const duka=h.dukascopyDaily;
+  const sql=duka?null:h.marketDailySql,live=manifest?.marketDailySql;
+  const matches=duka?Boolean(h.published&&h.mode==='live'&&['observedAt','inputSha256','seedSha256'].every(k=>duka[k]!=null&&duka[k]===manifest?.dukascopyDaily?.[k])):Boolean(h.published&&h.mode==='live'&&sql&&live&&['generationId','receiptId','payloadSha256','auditSha256','stateSha256'].every(k=>sql[k]!=null&&sql[k]===live[k]));
   return [
+   ...(duka?[{label:'Sběr Dukascopy (SQL)',status:'ok',detail:'Export uložených svíček: '+time(duka.observedAt)}]:[
    {label:'Sběr Work / TradingView',status:'unknown',detail:h.marketDailyFetchedAt?'Čas kolekce: '+time(h.marketDailyFetchedAt)+'. Samostatný doklad volání TradingView není v tomto reportu.':'Zatím bez dokladu kolekce.'},
-   {label:'Přijetí a ověření v SQL',status:sql?.receiptId?'ok':'unknown',detail:sql?.receiptId?'Generace '+sql.generationId+' · receipt '+sql.receiptId:'Starší běh nebo SQL příjem není doložen.'},
-   ...[['Market ingestion','market'],['Akcie / Yahoo','stocks'],['COT','cot'],['Sezonalita','seasonality'],['OHLC pro Obchodní zóny','zonePrices'],['Scoring / ranking','scoring'],['Statický export','staticExport']].map(([label,key])=>({label,status:h[key]?.status||'unknown',detail:key==='market'?`${h.market?.received??'—'} přijato · ${h.market?.inserted??'—'} vloženo · ${h.market?.duplicates??'—'} duplicit · ${h.market?.failed??'—'} chyb`:''})),
+   {label:'Přijetí a ověření v SQL',status:sql?.receiptId?'ok':'unknown',detail:sql?.receiptId?'Generace '+sql.generationId+' · receipt '+sql.receiptId:'Starší běh nebo SQL příjem není doložen.'}]),
+   ...[['Market ingestion','market'],['Akcie / Yahoo','stocks'],['COT','cot'],['Sezonalita','seasonality'],['OHLC pro Obchodní zóny','zonePrices'],['Scoring / ranking','scoring'],['Statický export','staticExport']].map(([label,key])=>({label,status:h[key]?.status||'unknown',detail:key==='market'?duka?`${h.market?.received??'—'} trhů připojeno`:`${h.market?.received??'—'} přijato · ${h.market?.inserted??'—'} vloženo · ${h.market?.duplicates??'—'} duplicit · ${h.market?.failed??'—'} chyb`:''})),
    {label:'Příprava publikace',status:h.published&&h.mode==='live'?'ok':h.status==='failed'?'failed':'unknown',detail:h.published?'Soubory připravené k publikaci; nejde o potvrzení deploye.':'Publikace není potvrzena.'},
-   {label:'Dostupnost na tomto webu',status:matches?'served':'unknown',detail:matches?'Manifest z tohoto webu odpovídá SQL generaci a hashům běhu.':'Pro tento běh není shoda s aktuálně dostupným manifestem. Výsledek deploye ověř v Actions.'}
+   {label:'Dostupnost na tomto webu',status:matches?'served':'unknown',detail:matches?'Manifest z tohoto webu odpovídá datům a hashům běhu.':'Pro tento běh není shoda s aktuálně dostupným manifestem. Výsledek deploye ověř v Actions.'}
   ];
  }
  function mergeRuns(latest,history){
@@ -77,7 +79,7 @@
   if(h.market?.failedSymbols?.length)detail.append(el('p','Chybné symboly: '+h.market.failedSymbols.join(', '),'runs-error'));
   if(h.marketDailySql){const d=el('details');d.append(el('summary','SQL identita a kontrolní součty'));const dl=el('dl',null,'runs-meta');for(const k of ['generationId','receiptId','payloadSha256','auditSha256','stateSha256'])dl.append(el('dt',k),el('dd',h.marketDailySql[k]??'—'));d.append(dl);detail.append(d);}
   const links=el('p');
-  const sources=[['Morning analytics','https://github.com/ondrejmatousek/SeasonalityApp/actions/workflows/seasonality-update.yml'],['Nasazení webu','https://github.com/ondrejmatousek/SeasonalityApp/actions/workflows/static-hosting.yml'],['JSON report','/artifacts/daily-health/'+h.runDate+'.json']];
+  const sources=[['Denní analytika','https://github.com/ondrejmatousek/SeasonalityApp/actions/workflows/dukascopy-daily.yml'],['Nasazení webu','https://github.com/ondrejmatousek/SeasonalityApp/actions/workflows/static-hosting.yml'],['JSON report','/artifacts/daily-health/'+h.runDate+'.json']];
   if(/^https:\/\/github\.com\/ondrejmatousek\/SeasonalityApp\/actions\/runs\/\d+$/.test(h.workflowUrl||''))sources.unshift(['Tento Actions run',h.workflowUrl]);
   for(const [label,url]of sources){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';links.append(a,document.createTextNode(' · '));}detail.append(links);
  }

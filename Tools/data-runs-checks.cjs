@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const ui=require('../wwwroot/js/data-runs.js');
-const h=JSON.parse(fs.readFileSync('artifacts/daily-health/latest.json'));
+// These cases cover the legacy SQL queue report; Dukascopy provenance is covered by dukascopy-daily-checks.cjs.
+const {dukascopyDaily,...h}=JSON.parse(fs.readFileSync('artifacts/daily-health/latest.json'));
 const sql={generationId:1,receiptId:'a'.repeat(64),payloadSha256:'b'.repeat(64),auditSha256:'c'.repeat(64),stateSha256:'d'.repeat(64)};
 const report={...h,mode:'live',published:true,marketDailySql:sql};
 assert.equal(ui.steps(report,{marketDailySql:sql}).at(-1).status,'served');

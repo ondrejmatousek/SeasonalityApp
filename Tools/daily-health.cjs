@@ -38,7 +38,8 @@ function stockRefreshAudit(audit){
 }
 function checkOutputs(dir,h,now=new Date()){
  const m=read(path.join(dir,'data/manifest.json')),op=read(path.join(dir,m.opportunities.path)),htf=read(path.join(dir,m.zonePrices.path));
- const expected={AAPL:['Yahoo',null],EURUSD:['OANDA','OANDA:EURUSD'],NDX:['NASDAQ','NASDAQ:NDX'],SPX:['S&P','SP:SPX'],XAUUSD:['OANDA','OANDA:XAUUSD'],WTI:['NYMEX','NYMEX:CL1!']};
+ const duka=m.priceRouting?.version==='dukascopy-direct-bid-v1';
+ const expected=duka?{AAPL:['Yahoo',null],EURUSD:['Dukascopy','DUKASCOPY:EUR-USD'],NDX:['Dukascopy','DUKASCOPY:USATECH.IDX-USD'],SPX:['Dukascopy','DUKASCOPY:USA500.IDX-USD'],XAUUSD:['Dukascopy','DUKASCOPY:XAU-USD'],WTI:['Dukascopy','DUKASCOPY:LIGHT.CMD-USD']}:{AAPL:['Yahoo',null],EURUSD:['OANDA','OANDA:EURUSD'],NDX:['NASDAQ','NASDAQ:NDX'],SPX:['S&P','SP:SPX'],XAUUSD:['OANDA','OANDA:XAUUSD'],WTI:['NYMEX','NYMEX:CL1!']};
  for(const [symbol,[provider,providerSymbol]]of Object.entries(expected)){
   const a=m.assets.find(a=>a.key===symbol),s=a?.priceSource||{},p=htf.prices[symbol],research=['XAUUSD','WTI'].includes(symbol);
   const error=!a||s.provider!==provider||(providerSymbol&&s.providerSymbol!==providerSymbol)||!a.prices.count||s.status==='unavailable';
@@ -52,7 +53,8 @@ function checkOutputs(dir,h,now=new Date()){
   const s=a.priceSource,data=read(path.join(dir,a.prices.path));
   if(data.priceSource?.id!==s.id||data.priceSource?.provider!==s.provider||data.priceSource?.providerSymbol!==s.providerSymbol)h.errors.push('Provider/source splice '+a.key);
   const core=a.assetClass==='forex'||['NDX','SPX'].includes(a.key);
-  if(core&&Date.parse(day(now))-Date.parse(a.prices.lastDate)>4*86400000)h.errors.push('Stale market bars '+a.key);
+  // Dukascopy drops incomplete holiday sessions, so Christmas can legitimately leave a five-day gap.
+  if(core&&s.status!=='unavailable'&&Date.parse(day(now))-Date.parse(a.prices.lastDate)>(duka?6:4)*86400000)h.errors.push('Stale market bars '+a.key);
  }
  const apple=m.assets.find(a=>a.key==='AAPL'),age=Date.parse(day(now))-Date.parse(apple?.prices.lastDate);
  if(h.mode==='live'&&(!apple?.stockProviders?.length||apple.stockProviders.some(p=>p!=='Yahoo')))h.errors.push('AAPL is not exclusively from the Yahoo stock SQL pipeline');
