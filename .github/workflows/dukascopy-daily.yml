@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore verified site data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Build and check daily rules
         run: |
           echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -59,6 +63,8 @@ jobs:
       - name: Commit verified daily output
         id: publish
         if: github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node Tools/dukascopy-daily-run.cjs --publish
       - name: Record failure for the Data view
         if: failure()

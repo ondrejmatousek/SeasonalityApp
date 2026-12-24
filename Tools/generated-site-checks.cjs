@@ -1,0 +1,33 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { POINTER, SITE, readPointer, pack, unpack, obsolete } = require('./generated-site.cjs');
+const root = 'artifacts/generated-site-checks';
+fs.rmSync(root, { recursive: true, force: true });
+fs.mkdirSync(root + '/in/site/data', { recursive: true });
+fs.writeFileSync(root + '/in/site/data/manifest.json', '{"a":1}');
+fs.writeFileSync(root + '/in/site/index.html', 'žluťoučký');
+const pointer = pack(root + '/in/site', root + '/box', new Date('2026-12-24T10:00:00Z')), file = root + '/pointer.json';
+fs.writeFileSync(file, JSON.stringify(pointer));
+assert.deepEqual(readPointer(file), pointer);
+fs.mkdirSync(root + '/out/site', { recursive: true });
+fs.writeFileSync(root + '/out/site/stale.json', '1');
+unpack(pointer, root + '/box', root + '/out/site');
+assert.equal(fs.readFileSync(root + '/out/site/index.html', 'utf8'), 'žluťoučký');
+assert.ok(!fs.existsSync(root + '/out/site/stale.json'), 'The old site is replaced as a whole');
+fs.appendFileSync(root + '/box/' + pointer.asset, 'x');
+assert.throws(() => unpack(pointer, root + '/box', root + '/out/site'), /checksum/);
+assert.ok(fs.existsSync(root + '/out/site/index.html'), 'A damaged package must not remove the last good site');
+fs.writeFileSync(file, JSON.stringify({ ...pointer, asset: '../evil.tar.gz' }));
+assert.throws(() => readPointer(file), /Invalid/);
+assert.throws(() => pack(root + '/box', root + '/box'), /manifest/);
+const names = Array.from({ length: 20 }, (_, i) => `site-202612${String(i + 1).padStart(2, '0')}000000-aaaaaaaaaaaa.tar.gz`);
+assert.deepEqual(obsolete([...names, 'other.zip'], names[0]).sort(), names.slice(1, 6), 'The current package is never deleted');
+fs.rmSync(root, { recursive: true });
+readPointer();
+assert.equal(execFileSync('git', ['ls-files', SITE], { encoding: 'utf8' }), '', 'Generated site must stay out of git');
+for (const name of fs.readdirSync('.github/workflows')) {
+    const text = fs.readFileSync('.github/workflows/' + name, 'utf8');
+    if (/data\/generated\/site(?!-)|cot-refresh\.cjs|dukascopy-daily-run/.test(text)) assert.ok(text.includes('Tools/generated-site.cjs --restore'), name + ' reads the site without restoring it');
+}
+console.log('PASS: site package round trip, checksum and damaged download, retention, pointer ' + POINTER + ' and workflow restore steps');

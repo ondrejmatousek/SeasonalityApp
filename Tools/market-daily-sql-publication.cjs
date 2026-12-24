@@ -58,7 +58,7 @@ function commit(contextFile){
  if(!guardGeneration(e.c,current.marketDailySql))return {published:false,duplicate:true,generationId:e.c.generationId};
  const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
  check(!git('diff','--cached','--name-only'),'Refusing pre-existing staged edits');
- const allowed=p=>p.startsWith('data/generated/site/')||p.startsWith('data/market-state/')||p.startsWith('artifacts/daily-health/');
+ const allowed=p=>p==='data/generated/site-release.json'||p.startsWith('data/market-state/')||p.startsWith('artifacts/daily-health/');
  check(git('diff','--name-only').split('\n').filter(Boolean).every(allowed),'Refusing unrelated tracked edits');
  // Tracking/static checks run before taking the SQL fence. Recheck their final result under it.
  const h=read('artifacts/daily-health/latest.json');
@@ -68,7 +68,7 @@ function commit(contextFile){
  const result=require('./publish-morning-data.cjs').publish({root:e.root});
  check(result.published,'Publication gate refused candidate');
  git('config','user.name','seasonality-data-bot');git('config','user.email','41898282+github-actions[bot]@users.noreply.github.com');
- git('add','data/generated/site','data/market-state');git('add','-f','artifacts/daily-health');
+ require('./generated-site.cjs').save();git('add','data/generated/site-release.json','data/market-state');git('add','-f','artifacts/daily-health');
  check(git('diff','--cached','--name-only').split('\n').filter(Boolean).every(allowed),'Unexpected staged publication files');
  git('commit','-m','SQL market generation '+e.c.generationId+' verified analytics');
  // A competing repository writer must cause a rejection, never a rebase/force-push of stale outputs.

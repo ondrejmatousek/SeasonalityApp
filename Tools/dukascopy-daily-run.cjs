@@ -94,13 +94,16 @@ function publish() {
     assert.deepEqual(candidate.dukascopyDaily, h.dukascopyDaily, 'Candidate does not belong to this run');
     assert.ok(!git('diff', '--cached', '--name-only'), 'Refusing pre-existing staged edits');
     assert.ok(require('./publish-morning-data.cjs').publish({ site: SITE, state: null }).published, 'Publication refused');
+    const store = require('./generated-site.cjs');
+    store.save();
     git('config', 'user.name', 'seasonality-data-bot');
     git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com');
-    git('add', COMMITTED);
+    git('add', store.POINTER);
     git('add', '-f', HEALTH);
     git('commit', '-m', 'Publish verified Dukascopy daily analytics');
     // A competing writer causes a rejection, never a force push of older output.
     git('push', 'origin', 'HEAD:master');
+    store.pruneQuietly();
     console.log(JSON.stringify({ published: true, commit: git('rev-parse', 'HEAD') }));
 }
 

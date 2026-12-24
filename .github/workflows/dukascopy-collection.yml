@@ -54,6 +54,11 @@ jobs:
         run: |
           dotnet build Tools/DukascopyImport/DukascopyImport.csproj -c Release
           dotnet Tools/DukascopyImport/bin/Release/net10.0/DukascopyImport.dll --import --input artifacts/dukascopy --confirm-database seasonality-free-h4-20261118 --export --output artifacts/dukascopy-sql/source.json
+      - name: Restore verified site data
+        if: github.event_name == 'schedule' || (inputs.store && inputs.symbols == '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Update prospective ledger within the same SQL wake-up
         if: github.event_name == 'schedule' || (inputs.store && inputs.symbols == '')
         env:

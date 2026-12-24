@@ -24,3 +24,11 @@ python Tools/dukascopy-history-seed.py --through 2026-12
 **Rehearsal without SQL writes or publication:** put a Dukascopy export in `artifacts/dukascopy-sql/source.json` and run `node Tools/dukascopy-daily-run.cjs --rehearse`. In GitHub, dispatch the workflow with `publish` off.
 
 `Morning analytics` (`seasonality-update.yml`) is retired: no schedule, and it refuses to publish over Dukascopy data.
+
+## Kde jsou vygenerovaná data
+
+Vygenerovaný web není v gitu. Leží jako neměnný balík ve vydání `generated-data` na GitHubu a git drží jen ukazatel `data/generated/site-release.json` s názvem a kontrolním součtem.
+
+- `node Tools/generated-site.cjs --restore` stáhne a ověří aktuální balík do `data/generated/site` (složka je v `.gitignore`). Spusťte ho po klonování nebo po stažení nového masteru, pokud data potřebujete lokálně.
+- Publikační běhy nejdřív nahrají nový balík a pak commitnou ukazatel. Když mezitím publikoval někdo jiný, push selže a web zůstane na poslední dobré verzi.
+- Uchovává se 14 posledních balíků. Návrat k předchozí verzi: revert commitu s ukazatelem a spuštění „Publish verified static output“. Starší verze než 14 balíků zpět takto obnovit nejdou.

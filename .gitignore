@@ -3,3 +3,5 @@ obj/
 .vs/
 appsettings.Development.json
 artifacts/
+# Verified generated site: stored in GitHub release generated-data, see Tools/generated-site.cjs
+[Dd]ata/generated/site/

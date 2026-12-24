@@ -38,6 +38,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Restore verified site data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Skip SQL wake-up before collection or after today's committed publication
         id: queue_gate
         run: |
@@ -111,6 +115,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore verified site data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Record checked-out source
         run: echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Release build and SQL publication regressions
