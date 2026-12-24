@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Seasonality &amp; COT</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=mbvopXlMAn0C7JGzUK5ezSwgs__vfTutcxyB1X-xOR4" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=C65UjrGa9IJBL2mS4k-5xNcSuo6maAVbIH3exyQko7w" />
     <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css?v=z8OR40MowJ8GgK6P89Y-hiJK5-cclzFHzLhFQLL92bg" />
     <link rel="stylesheet" href="/css/site.css?v=yXr3cpwMN0iv3lsgzOpSPg5J3p5W-F-pZpiO50pDZww" />
     <link rel="stylesheet" href="/css/responsive.css?v=CmDwJfNjVxWfhOLRkiJEs5Z2SRCnj4LRDEeSSC0laLQ" />
@@ -16,37 +16,59 @@
     <link rel="stylesheet" href="/css/strategy-lab.css?v=3EQNQrbAunvnv4uhSmPuZ9tAYj2IlC8pBNi2S9TqdTo" />
     <link rel="stylesheet" href="/css/strategy-trade-chart.css?v=1EPJpSmwZCBPa0uYMhJyzjt7IECYNPJz5waE3OvJ-8s" />
     <link rel="stylesheet" href="/css/fm-outlook.css?v=tn9SyR42AallEwtD5SAKnkdo7JMP7L0EX0myfD38xMs" />
-    <link rel="stylesheet" href="/css/swing-srajer.css?v=PSxJYgxGmc4ej-MoiLnNeSkawWIkcDZWehLaP9Cxxv8" />
     <link rel="stylesheet" href="/css/h4-paper.css?v=ofKZ1VYi5DxSmofAzhfrqZwK5d-E77hjTD-hhwE4xhc" />
+    <link rel="stylesheet" href="/css/h4-paper-table.css?v=uSieaP4h2fkclySWexkzjdpJYy5r_jN5kkV3_AqMGKw" />
+    <link rel="stylesheet" href="/css/h4-paper-research.css?v=8DLpGVsO7zBYAaNGgPgVA3bqGptJnzJw7dz2B9gktkg" />
+    <link rel="stylesheet" href="/css/h4-backtest.css?v=DD-Bcnr0jtrXKj8Vyn7xKkBQeVPR4jI-CbnFAtv2H38" />
+    <link rel="stylesheet" href="/css/workspace.css?v=d1-P0gLqGP_XXp7AnAL45UGyM5Ke9y0kWY33sk2mp8o" />
 </head>
 <body class="journal-shell app-section-shell">
     <header>
         <nav class="navbar navbar-expand-lg app-navbar">
             <div class="container-fluid">
                 <a class="navbar-brand app-brand" href="/">
-                    <img class="brand-chart-mark" src="/favicon.svg?v=mbvopXlMAn0C7JGzUK5ezSwgs__vfTutcxyB1X-xOR4" width="30" height="30" alt="" />
-                    <span>SeasonalityApp</span>
+                    <img class="brand-chart-mark" src="/favicon.svg?v=C65UjrGa9IJBL2mS4k-5xNcSuo6maAVbIH3exyQko7w" width="30" height="30" alt="" />
+                    <span>Seasonality App</span>
                 </a>
             </div>
         </nav>
     </header>
     <div class="app-workspace">
-        <aside class="app-sidebar">
+        <nav class="app-sidebar" aria-label="Sekce aplikace">
             <div class="sidebar-title">Analýza trhů</div>
-            <a class="sidebar-link " href="/">Seasonality &amp; COT</a>
-            <a class="sidebar-link " href="/strategy-lab/">Laboratoř strategií</a>
-            <a class="sidebar-link " href="/daily-outlook/">Denní výhled · FM</a>
-            <a class="sidebar-link " href="/paper-trading/">H4 Papertrading · 2R</a>
+                <a class="sidebar-link " href="/">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14 M6 13l4-5 3 3 4-6" /></svg>
+                    <span>Seasonality &amp; COT</span>
+                </a>
+                <a class="sidebar-link " href="/strategy-lab/">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6 M8 3v6l-4 7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l-4-7V3 M6 13h8" /></svg>
+                    <span>Laborato&#x159; strategi&#xED;</span>
+                </a>
+                <a class="sidebar-link " href="/daily-outlook/">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v10H3z M3 9h14 M7 12h3" /></svg>
+                    <span>Denn&#xED; v&#xFD;hled &#xB7; FM</span>
+                </a>
+                <a class="sidebar-link " href="/paper-trading/">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h12v14H4z M7 7h6 M7 10h6 M7 13h3" /></svg>
+                    <span>H4 Papertrading &#xB7; 2R</span>
+                </a>
+                <a class="sidebar-link " href="/backtesting/">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 .5 6 M4 4v4h4 M10 7v4l2 1" /></svg>
+                    <span>Backtesting</span>
+                </a>
             <div class="sidebar-title">Data</div>
-            <a class="sidebar-link active" href="/runs/">Denní běhy</a>
-        </aside>
+            <a class="sidebar-link active" href="/runs/" aria-current="page">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5z M8 7h4 M8 10h4 M8 13h4" /></svg>
+                <span>Denní běhy</span>
+            </a>
+        </nav>
         <main role="main" class="app-workspace-main"><section class="data-runs" id="data-runs" data-audit-url="https://seasonality-gbfhasdjamcnf6dm.westeurope-01.azurewebsites.net/api/data-runs/receipts">
     <header class="runs-heading">
         <div><p class="runs-eyebrow">DATA / PROVOZ</p><h1>Denní běhy</h1><p>Sběr → SQL → validace → analytika → zveřejnění. Časy jsou v Europe/Prague.</p></div>
         <button type="button" id="runs-refresh">Obnovit</button>
     </header>
     <p id="runs-state" role="status">Načítám uložené reporty…</p>
-    <p class="runs-note">Zelený přepočet není potvrzení nasazení. Dostupnost webu ověřujeme zvlášť proti jeho manifestu. Přijetí kolekce do SQL samo nepotvrzuje, že Work právě načetl nové svíčky z TradingView.</p>
+    <p class="runs-note">Zelený přepočet není potvrzení nasazení. Dostupnost webu ověřujeme zvlášť proti jeho manifestu. Ceny měn, indexů a komodit pocházejí z Dukascopy, akcie, ETF a krypto z Yahoo.</p>
     <div class="runs-tabs" role="group" aria-label="Timeframe běhů">
         <button type="button" id="runs-d1" aria-pressed="true">D1 · denní běhy</button>
         <button type="button" id="runs-h4" aria-pressed="false">H4 · čtyřhodinové běhy</button>
@@ -61,13 +83,13 @@
 </main>
     </div>
     <script src="/js/static-market-data.js?v=h4lVsOU-_Pm7V8dTA619P8Vm4a1OmghqTG8asKdMTTE"></script>
-    <script src="/js/data-runs.js?v=90vcwlkarfPWwe2J6rCpWzCnvnbNiJvAovP5Z10HduQ"></script>
+    <script src="/js/data-runs.js?v=4kCJTvygVPFF8yNBqT_RRzuBryXpVXkMi3ALsBR1C5A"></script>
     <script src="/js/market-chart-ui.js?v=FOzosF503VEtSzFOkFXCbS58M5DS0URLFuaQzT3J1-g"></script>
     <script src="/js/seasonality-geometry.js?v=ck3XXR5liTPY7nthjwleADubh-cctSV6tfJKoLoazWI"></script>
     <script src="/js/seasonality-year-trends.js?v=zT9yQLkqQAVDqNJ5HqXh9I8BJ1KKUPUrk_V3LkCr2Ao"></script>
     <script src="/js/seasonality-reliability.js?v=p90jeRhEBwvMDWx-lzawEyzQtL97frshzs1yzsoKN_U"></script>
     <script src="/js/cot-availability.js?v=aopJyNUNhCioG9Dfj-pU-4_YCiATfDf18ltg8h1Ribk"></script>
-    <script src="/js/core-market-registry.js?v=2ptKWcEQQ-Jqi0forMPCt4XfAfiRNbpf0JaMFuW9st4"></script>
+    <script src="/js/core-market-registry.js?v=IemBsSfHACxALzi0wpUL5XbbFXDfSaXr5rFd_ZwDZQU"></script>
     <script src="/js/fx-relative-cot.js?v=rizq1Ad3n18V7gptWdHs_ukRunR2pbpTmpB3HUGG9tk"></script>
     <script src="/js/core-cot.js?v=4jPXwazij1zLnL0gY7SoIQmQPj1DpqrCd8onKVQDre0"></script>
     <script src="/js/seasonality-confluence.js?v=tODq_7eurPEMbOtKJ3jYW6onlF5ZO1qt24GwJNLq7wQ"></script>
@@ -83,28 +105,30 @@
     <script src="/js/tradingview-links.js?v=2UKG75rW-MrtVIyzrX8L5YsykWe7TBILF6Uh1XeEMFA"></script>
     <script src="/js/opportunities-ui.js?v=fmwrsP5Y_2kVF-iov6r4uC1ZRWlMRQBfr9alwOKy498"></script>
     <script src="/js/cot-analogs.js?v=submncZGCw6od0TibxNUA5ysf_TalntHczB4n72B_pw"></script>
-    <script src="/js/cot.js?v=n62so0SdxFQsTwu74GMqr6Am_5eEATBdE_1dXCPrSlQ"></script>
+    <script src="/js/cot.js?v=tLAJoQ1kr8y-T8JLci-U9WeXKdh6qqo7rzuT9qT6tUU"></script>
     <script src="/js/market-candles.js?v=6d8Psbl-cbA1bdyvgjuBPLKK4KqXRrqU5golWjBEUrY"></script>
-    <script src="/js/trade-zones.js?v=3FoP9ggn4p64PWb_WfpJIj3BLImqQyKTZDiTIj_rNw8"></script>
+    <script src="/js/trade-zones.js?v=B5Il0CgZguF5IvgOJno7zIJOQ77czakVBd3ZQBseRek"></script>
     <script src="/js/strategy-lab.js?v=1tuEGYukwtd1Z-OieW8KlYY6smOWDFIHWOmD6Ysjiuw"></script>
     <script src="/js/strategy-lab-ui.js?v=iZgtJA_FMz82vmwBtDyIf4f0XeyoFYgq2blvoRScz4U"></script>
     <script src="/lib/lightweight-charts/lightweight-charts.standalone.production.js?v=wJklgIZ8SRLMk4WzwnKDFbzBp2x_EIfcqQhDD8zfMdc"></script>
     <script src="/js/market-chart-time.js?v=GPz6foePyDus8LstJKk_TEY4f8mdX-PtQ8413iLKfz4"></script>
     <script src="/js/strategy-trade-chart.js?v=xs4VEX8ncvIr9tQseO_U9mfj_lIvxPC7Ts9n-7gB4Io"></script>
     <script src="/js/chart-drawing-tools.js?v=n3a2Mwh4avfOPANxhR6Y68bYdWUAEPa6l9GYxtuYDcI"></script>
-    <script src="/js/zone-price-chart.js?v=g04uJEUjq12lPtvFxA9AJgKCOj68xGcq0_wrJPbDXqg"></script>
+    <script src="/js/zone-price-chart.js?v=ODcXgjgEdPgWABxCqovW2ABLnpwgmw7jO4_VraMmzOM"></script>
     <script src="/js/fm-order-blocks.js?v=5dPvGPNuauLjVFtt7dl28IL5mnMeCsOrEGy0-IFXwF4"></script>
     <script src="/js/fm-trade-zones.js?v=LIYQ_7g5_S_-aethE_c1pDO0qRPickyLdk1G8nwpFBw"></script>
-    <script src="/js/h4-paper.js?v=fAcFzzGUbAlHJf5CyiwPB5amnnkeCItlybvfQklZ0bE"></script>
-    <script src="/js/h4-paper-ui.js?v=MgewH5w7YhetwBz8onzTrF2YGy_JIRy9Z1xU6lQrIGM"></script>
-    <script src="/js/swing-srajer.js?v=J1Q_6CBkZY0-76bh52adoVpgEs5qVqbcZybmSNZ29dE"></script>
-    <script src="/js/swing-srajer-ui.js?v=cwnZ1n1PgVelsYhW5R8uPd3hadGYhW3EQIHRV-PXI5U"></script>
-    <script src="/js/fm-outlook-source.js?v=VHpPcJKMmQl2R5TZ36IqD4eaQrs7vY9fTEZJSeCKQCM"></script>
-    <script src="/js/fm-outlook-ui.js?v=tV4uApFZ4zTs0ZzLAoDr0n9IZFESXayceKKTi0MfEG0"></script>
+    <script src="/js/h4-paper.js?v=OOhn_DpbEP7NbMT_3CYuxXDVD9cQIZf8AFcF17LSLKI"></script>
+    <script src="/js/h4-paper-table.js?v=tuEhEZZ8aKPeEUMuK79QQV-jbTdFKF8zUFDj5Shwblk"></script>
+    <script src="/js/h4-paper-research-ui.js?v=loIq_dwRydlHcommpogN7zXpRPtR2GkpqDGDUGzv2Eo"></script>
+    <script src="/js/h4-history-format.js?v=YTa0Oihz9Ivytve9q1vIN6E3IajidbeBjKfm9ROeqxc"></script>
+    <script src="/js/h4-backtest-ui.js?v=vYmk_RSOu62KQuznJn-JHfJS9vL5K525R8tf6E6bsbc"></script>
+    <script src="/js/fm-outlook-source.js?v=03r5lwCQWvdyWXc8xaS9kQWWnfj7RrIiubFYABNc3nw"></script>
+    <script src="/js/fm-outlook-ui.js?v=bsR-jllQw75lojTgJhalngsWuuDgIDX9fqMnkST3dW0"></script>
     <script src="/js/cfd-instruments.js?v=q3aoS3fFEq6AvwnO_IzRB8Q1Okb7JlLq1fCR4slU3tg"></script>
     <script src="/js/trade-zone-table.js?v=HCN9xIeAhBaKihxe1z7O065W_Sz2smOOiRjWHAOJbZg"></script>
-    <script src="/js/trade-zones-ui.js?v=R6Opl_LFIRqP5D-DcuSXgsyJN_eUv6fi5tK2WnzyKXU"></script>
-    <script src="/js/seasonality.js?v=H0sSmW2o2dYvFHquOEtwt9KGgR7l4iOVpCWtHtgDvFU"></script>
+    <script src="/js/trade-zone-view-state.js?v=1W1T2xgiQBUW0h0F77Fk_gXYAcNaub1NWRoFYZllZsI"></script>
+    <script src="/js/trade-zones-ui.js?v=AczXp_VwedV6FpSNtHztu2QPDbfPjpK13Aa2nXoprCE"></script>
+    <script src="/js/seasonality.js?v=DJ3Zf-IRngPFmxwMBuiZ73T93hlnPItGnOoBMcXoyXI"></script>
     <script src="/js/market-export.js?v=fZFB3pYU4VrDoCU6RorXYe4Wk5UemxUNfBKkLnwHSnQ"></script>
     <script src="/js/screener.js?v=DU_oPFr2viWBi1hZM93idEUfPl1lzZViVG74DyZdMY8"></script>
     <script src="/js/market-help.js?v=6EQmEg8vlTePd-J0fxXpbLlNSReX-pkEALJPWGDztGI"></script>
