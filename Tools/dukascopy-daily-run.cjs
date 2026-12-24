@@ -68,7 +68,8 @@ function build({ rehearse = false, now = new Date() } = {}) {
         stage('zonePrices', () => overlay(SITE, source));
         stage('staticExport', () => {
             node('Tools/v3-live-tracking.cjs', SITE, 'artifacts/v3-live-ledger/ledger.json');
-            if (!rehearse) health.checkOutputs(SITE, h, now);
+            // Current clock: the Yahoo refresh takes over ten minutes, so the export is newer than the run start.
+            if (!rehearse) health.checkOutputs(SITE, h);
             node('Tools/raw-seasonality-checks.cjs', SITE);
             node('Tools/zone-prices-checks.cjs', SITE);
             node('Tools/prune-static-output.cjs', SITE, SITE + '-unpublished');
