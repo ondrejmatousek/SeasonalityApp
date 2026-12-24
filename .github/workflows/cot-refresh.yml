@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Restore verified site data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Check CFTC latest dates before waking SQL
         id: gate
         run: |
@@ -62,6 +66,8 @@ jobs:
           node Tools/static-site-checks.cjs artifacts/cot-site
       - name: Commit verified COT snapshot without force push
         if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node Tools/cot-refresh.cjs --publish
       - uses: actions/upload-artifact@v4
         if: success() && steps.gate.outputs.run == 'true'

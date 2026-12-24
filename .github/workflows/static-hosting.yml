@@ -13,7 +13,8 @@ on:
       - 'wwwroot/**'
       - 'StaticSite/**'
       - 'Services/StaticSiteExporter.cs'
-      - 'data/generated/site/**'
+      - 'data/generated/site-release.json'
+      - 'Tools/generated-site.cjs'
       - 'artifacts/daily-health/**'
       - '.github/workflows/static-hosting.yml'
       - 'Tools/h4-zone-*.cjs'
@@ -69,6 +70,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore verified site data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/generated-site.cjs --restore
       - name: Assemble previously verified static outputs (no analytics or SQL)
         run: |
           test -s data/generated/site/data/manifest.json
@@ -80,6 +85,7 @@ jobs:
           mkdir -p artifacts/public-site/artifacts/daily-health
           cp artifacts/daily-health/*.json artifacts/public-site/artifacts/daily-health/
           # Render current Razor navigation and the Data view without SQL or analytics.
+          node Tools/generated-site-checks.cjs
           node Tools/data-runs-checks.cjs
           node Tools/trade-zones-checks.cjs
           node Tools/trade-zone-view-state-checks.cjs
