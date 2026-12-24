@@ -68,3 +68,13 @@ node Tools/stock-strategy/checks.cjs
 ```
 
 Data se ukládají do `artifacts/stock-strategy/` mimo git.
+
+## Sledování nanečisto v aplikaci
+
+Sekce „Akcie“ (`/stocks/`) má vlastní běh „Stock strategies“ v pondělí až sobotu před otevřením USA. Nepoužívá SQL a jeho chyba nezastaví zbytek webu.
+
+- `data/stocks/ledger.json` v gitu je jediný trvalý deník. Čekající příkazy se ukládají předem, uzavřené obchody se už nemění a publikace to kontroluje.
+- Výsledek pro web je ve vydání `stocks-data` na GitHubu a každý běh ho nahradí.
+- Pravidla `stock-swing-v1` a `stock-long-v1` jsou v `Tools/stocks/ledger.cjs`. Změna pravidel znamená novou verzi a nový oddíl deníku.
+- Odchylky od zpětného testu: jedna firma má nejvýš jednu otevřenou pozici a z překrývajících se zón platí jen nejvyšší.
+- Vyhodnocení po 12 měsících a aspoň 100 uzavřených swingových obchodech; když swing nepřekoná kontrolní firmy, končí.

@@ -1,0 +1,40 @@
+@{ ViewData["StocksPage"] = true; }
+<section id="stocks" class="strategy-lab">
+ <p class="lab-eyebrow">S&amp;P 500 · SLEDOVÁNÍ NANEČISTO</p><h1>Akcie</h1>
+ <p>Mechanický žebříček firem, čekání na návrat ceny do weekly demand zón a dvě strategie sledované dopředu proti indexu.</p>
+ <p class="lab-warning">Nejde o investiční doporučení ani o skutečné obchody. Zpětný test spolehlivou výhodu proti indexu neprokázal, proto se pravidla teprve ověřují.</p>
+ <div class="lab-controls"><label>Najít firmu<input id="stocks-search" type="search" placeholder="Např. MSFT nebo Microsoft" /></label><label>Sektor<select id="stocks-sector"><option value="">Všechny</option></select></label></div>
+ <p id="stocks-status" role="status">Načítám data…</p>
+ <div id="stocks-body" hidden>
+  <div id="stocks-summary" class="paper-summary"></div>
+  <h2>Čekání na weekly demand zóny</h2>
+  <p id="stocks-market"></p>
+  <div class="lab-table-wrap"><table class="lab-table" id="stocks-waiting"><thead><tr><th>Firma</th><th>Cena</th><th>Do zóny</th><th>Zóna</th><th>Stop</th><th>Cíl 3R</th><th title="Cena nad nebo pod 200denním průměrem">Trend</th><th><span class="visually-hidden">Graf</span></th></tr></thead><tbody></tbody></table></div>
+  <button type="button" class="stocks-more" data-table="waiting">Zobrazit další</button>
+  <h2>Swing nanečisto</h2>
+  <p>Ke každému obchodu se ve stejný den „koupí“ náhodně určená kontrolní firma se stejně vzdáleným stopem. Ukáže to, jestli pomáhá zóna, nebo jen rostoucí trh.</p>
+  <div class="lab-table-wrap"><table class="lab-table" id="stocks-trades"><thead><tr><th>Firma</th><th>Vstup</th><th>Cena vstupu</th><th>Stop / cíl</th><th>Stav</th><th>Výsledek</th><th>Kontrolní firma</th><th>Index</th><th><span class="visually-hidden">Graf</span></th></tr></thead><tbody></tbody></table></div>
+  <button type="button" class="stocks-more" data-table="trades">Zobrazit další</button>
+  <h2>Dlouhodobé portfolio nanečisto</h2>
+  <p id="stocks-long"></p><div id="stocks-holdings" class="stocks-holdings"></div>
+  <h2>Žebříček firem</h2>
+  <p>Skóre spojuje kvalitu a růst a říká, kolik procent firem v indexu je horších. Ocenění se porovnává s vlastním mediánem firmy za až pět let; u firem, které dřív neměly zisk, může být sleva zkreslená.</p>
+  <div class="lab-table-wrap"><table class="lab-table" id="stocks-ranking"><thead><tr>
+   <th><button type="button" class="paper-sort" data-sort="ticker">Firma</button></th><th>Sektor</th><th><button type="button" class="paper-sort" data-sort="score">Skóre</button></th><th><button type="button" class="paper-sort" data-sort="quality">Kvalita</button></th><th><button type="button" class="paper-sort" data-sort="growth">Růst</button></th><th><button type="button" class="paper-sort" data-sort="discount">Ocenění</button></th><th><button type="button" class="paper-sort" data-sort="momentum">Rok proti indexu</button></th></tr></thead><tbody></tbody></table></div>
+  <button type="button" class="stocks-more" data-table="ranking">Zobrazit další</button>
+  <details><summary>Co ukázal zpětný test</summary><ul>
+   <li><strong>Dlouhodobě 2013–2026:</strong> pravidla 17,0 % ročně, S&amp;P 500 14,2 %, všechny testované akcie stejným dílem 15,2 %. Pravidla porazila jen 89 % náhodných portfolií, takže výhoda může být náhoda.</li>
+   <li><strong>Swing 2016–2026, kvalitní firmy:</strong> 903 obchodů, 34 % ziskových, průměr 1,67 % na obchod proti 0,99 % u náhodného vstupu. Celý účet vydělal 7,2 % ročně, index 14,4 %.</li>
+   <li>Ceny většiny zaniklých firem chybějí a účetní data mají jen dnešní členové indexu. Skutečné výsledky by proto byly nejspíš horší.</li>
+  </ul></details>
+  <details><summary>Přesná pravidla</summary><ul>
+   <li><strong>Swing <code>stock-swing-v1</code>:</strong> firmy se skóre aspoň 60 %. Nákup při prvním návratu do weekly demand zóny do 252 obchodních dnů, pokud index i akcie předchozí den zavřely nad 200denním průměrem. Stop 0,1 ATR pod zónou, cíl 3násobek rizika, nejdéle 120 obchodních dnů.</li>
+   <li>Když den zasáhne stop i cíl, počítá se stop. Otevření pod stopem se plní za horší cenu. Náklady 0,1 % na každou stranu.</li>
+   <li><strong>Dlouhodobě <code>stock-long-v1</code>:</strong> čtvrtletně až 20 firem po 5 %. Nákup při skóre aspoň 80 %, ocenění pod vlastním mediánem a ročním výkonu ne horším než index. Prodej při skóre pod 60 %. Volná místa drží index.</li>
+   <li>Příkazy se ukládají předem a uzavřené obchody se nepřepisují. Změna pravidel dostane novou verzi a nový deník.</li>
+   <li>Vyhodnocení: po 12 měsících a aspoň 100 uzavřených obchodech. Když swing nepřekoná kontrolní firmy, strategie končí.</li>
+   <li>Ceny jsou z Yahoo Finance, účetní výkazy ze SEC. Daně, kurz koruny a poplatky brokera nejsou započtené.</li>
+  </ul></details>
+ </div>
+ <dialog id="stocks-modal" aria-labelledby="stocks-title"><div class="fm-modal-header"><h2 id="stocks-title"></h2><button id="stocks-close" type="button" autofocus>Zavřít ×</button></div><p id="stocks-meta"></p><div class="zone-chart-wrap" id="stocks-chart" tabindex="0" aria-label="Týdenní graf se zónou"><div id="stocks-tip" class="zone-tooltip" hidden></div></div></dialog>
+</section>

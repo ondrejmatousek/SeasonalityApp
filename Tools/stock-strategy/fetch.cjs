@@ -3,7 +3,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const ROOT = 'artifacts/stock-strategy';
+const ROOT = process.env.STOCK_DATA || 'artifacts/stock-strategy';
+// The daily run needs only today's members; the backtest needs every member since 2000.
+const CURRENT = process.argv.includes('--current');
 const SEC = { 'User-Agent': 'SeasonalityApp research client' }, WEB = { 'User-Agent': 'Mozilla/5.0' };
 const INDEX = 'https://raw.githubusercontent.com/fja05680/sp500/master/';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -71,11 +73,12 @@ async function main() {
     for (const [name, file] of [['S&P 500 Ticker Intervals.csv', 'intervals.csv'], ['S&P 500 Current Components.csv', 'current.csv']])
         if (!fs.existsSync(`${ROOT}/${file}`)) fs.writeFileSync(`${ROOT}/${file}`, await get(INDEX + encodeURIComponent(name), WEB));
     const intervals = csv(fs.readFileSync(ROOT + '/intervals.csv', 'utf8'));
-    const tickers = [...new Set(intervals.slice(1).filter(([, , , end]) => !end || end >= '2000-01-01').map(([ticker]) => ticker))];
+    const past = [...new Set(intervals.slice(1).filter(([, , , end]) => !end || end >= '2000-01-01').map(([ticker]) => ticker))];
     const [header, ...rows] = csv(fs.readFileSync(ROOT + '/current.csv', 'utf8'));
     const column = name => header.findIndex(value => value.toLowerCase() === name.toLowerCase());
     const companies = rows.map(row => ({ ticker: row[column('Symbol')], cik: row[column('CIK')], sector: row[column('GICS Sector')] })).filter(c => /^\d+$/.test(c.cik));
     fs.writeFileSync(ROOT + '/companies.json', JSON.stringify(companies));
+    const tickers = CURRENT ? companies.map(c => c.ticker) : past;
     const failed = await Promise.all([prices(['SPY', '^GSPC', ...tickers]), facts(companies)]);
     const available = tickers.filter(t => fs.existsSync(`${ROOT}/prices/${t}.json`) && fs.statSync(`${ROOT}/prices/${t}.json`).size > 1000);
     console.log(JSON.stringify({ tickers: tickers.length, withPrices: available.length, companies: companies.length, failed: failed.map(f => [f.length, ...f.slice(0, 5)]) }));

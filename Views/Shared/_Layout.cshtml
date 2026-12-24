@@ -1,11 +1,12 @@
 @{
     var analysisLinks = new[]
     {
-        (Url: "/", Label: "Seasonality & COT", Icon: "M3 3v14h14 M6 13l4-5 3 3 4-6", Current: ViewData["DataPage"] is not true && ViewData["LabPage"] is not true && ViewData["FmPage"] is not true && ViewData["PaperPage"] is not true && ViewData["BacktestPage"] is not true),
+        (Url: "/", Label: "Seasonality & COT", Icon: "M3 3v14h14 M6 13l4-5 3 3 4-6", Current: ViewData["DataPage"] is not true && ViewData["LabPage"] is not true && ViewData["FmPage"] is not true && ViewData["PaperPage"] is not true && ViewData["BacktestPage"] is not true && ViewData["StocksPage"] is not true),
         (Url: "/strategy-lab/", Label: "Laboratoř strategií", Icon: "M7 3h6 M8 3v6l-4 7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l-4-7V3 M6 13h8", Current: ViewData["LabPage"] is true),
         (Url: "/daily-outlook/", Label: "Denní výhled · FM", Icon: "M3 5h14v10H3z M3 9h14 M7 12h3", Current: ViewData["FmPage"] is true),
         (Url: "/paper-trading/", Label: "H4 Papertrading · 2R", Icon: "M4 3h12v14H4z M7 7h6 M7 10h6 M7 13h3", Current: ViewData["PaperPage"] is true),
-        (Url: "/backtesting/", Label: "Backtesting", Icon: "M4 8a6 6 0 1 1 .5 6 M4 4v4h4 M10 7v4l2 1", Current: ViewData["BacktestPage"] is true)
+        (Url: "/backtesting/", Label: "Backtesting", Icon: "M4 8a6 6 0 1 1 .5 6 M4 4v4h4 M10 7v4l2 1", Current: ViewData["BacktestPage"] is true),
+        (Url: "/stocks/", Label: "Akcie", Icon: "M3 17h14 M5 14v-4 M9 14V7 M13 14v-6 M17 14V4", Current: ViewData["StocksPage"] is true)
     };
     var runsCurrent = ViewData["DataPage"] is true;
 }
@@ -32,6 +33,10 @@
     <link rel="stylesheet" href="~/css/h4-paper-research.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/h4-backtest.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/workspace.css" asp-append-version="true" />
+    @if (ViewData["StocksPage"] is true)
+    {
+        <link rel="stylesheet" href="~/css/stocks.css" asp-append-version="true" />
+    }
     @if (ViewData["PaperPage"] is true)
     {
         <link rel="stylesheet" href="~/css/paper-chart-drawings.css" asp-append-version="true" />
@@ -108,6 +113,10 @@
         <script src="~/js/paper-chart-drawings.js" asp-append-version="true"></script>
         <script src="~/js/paper-chart-toolbar.js" asp-append-version="true"></script>
         <script src="~/js/h4-paper-ui.js" asp-append-version="true"></script>
+    }
+    @if (ViewData["StocksPage"] is true)
+    {
+        <script src="~/js/stocks-ui.js" asp-append-version="true"></script>
     }
     <script src="~/js/h4-paper-research-ui.js" asp-append-version="true"></script>
     <script src="~/js/h4-history-format.js" asp-append-version="true"></script>

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const ROOT = path.resolve('artifacts/stock-strategy');
+const ROOT = path.resolve(process.env.STOCK_DATA || 'artifacts/stock-strategy');
 const read = file => JSON.parse(fs.readFileSync(path.join(ROOT, file)));
 
 function memberships() {

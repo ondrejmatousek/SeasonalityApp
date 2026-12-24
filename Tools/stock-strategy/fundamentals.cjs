@@ -34,11 +34,10 @@ function known(rows, date) {
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null; };
 
-const quarters = [];
-for (let year = 2010; year <= 2026; year++) for (const month of ['03', '06', '09', '12']) quarters.push(`${year}-${month}-${['03', '12'].includes(month) ? 31 : 30}`);
-const dates = quarters.filter(date => date <= '2026-09-30');
+const spy = prices('SPY').bars, lastSession = spy.at(-1)[0], quarters = [];
+for (let year = 2010; year <= Number(lastSession.slice(0, 4)); year++) for (const month of ['03', '06', '09', '12']) quarters.push(`${year}-${month}-${['03', '12'].includes(month) ? 31 : 30}`);
+const dates = quarters.filter(date => date <= lastSession);
 const members = memberships(), snapshots = Object.fromEntries(dates.map(date => [date, {}]));
-const spy = prices('SPY').bars;
 for (const { ticker, sector } of read('companies.json')) {
     const price = prices(ticker), all = facts(ticker);
     if (!price?.bars?.length || !all || !members.has(ticker)) continue;

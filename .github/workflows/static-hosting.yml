@@ -3,7 +3,7 @@ name: Publish verified static output
 # push workflows, so workflow_run handles generated-data commits.
 on:
   workflow_run:
-    workflows: ['Morning analytics', 'Weekly COT refresh', 'Dukascopy market collection', 'Dukascopy daily analytics']
+    workflows: ['Morning analytics', 'Weekly COT refresh', 'Dukascopy market collection', 'Dukascopy daily analytics', 'Stock strategies']
     types: [completed]
     branches: [master]
   push:
@@ -15,6 +15,7 @@ on:
       - 'Services/StaticSiteExporter.cs'
       - 'data/generated/site-release.json'
       - 'Tools/generated-site.cjs'
+      - 'Tools/stocks/**'
       - 'artifacts/daily-health/**'
       - '.github/workflows/static-hosting.yml'
       - 'Tools/h4-zone-*.cjs'
@@ -53,6 +54,7 @@ jobs:
             artifact=daily-health
             if [ "$SOURCE_WORKFLOW" = 'Weekly COT refresh' ]; then artifact=cot-publication; fi
             if [ "$SOURCE_WORKFLOW" = 'Dukascopy market collection' ]; then artifact=dukascopy-sql-source; fi
+            if [ "$SOURCE_WORKFLOW" = 'Stock strategies' ]; then artifact=stocks-publication; fi
             count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" --jq "[.artifacts[] | select(.name == \"$artifact\")] | length")
             if [ "$count" -gt 0 ]; then echo 'run=true' >> "$GITHUB_OUTPUT"; else echo 'run=false' >> "$GITHUB_OUTPUT"; fi
           fi
@@ -125,6 +127,11 @@ jobs:
         run: |
           node Tools/dukascopy-publication-checks.cjs artifacts/public-site
           node Tools/fm-outlook-live-checks.cjs artifacts/public-site
+      - name: Add the latest stock strategies result (never blocks hosting)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/stocks/host.cjs artifacts/public-site
       - name: Exclude obsolete generated JSON from the free hosting bundle
         run: |
           node Tools/prune-static-output.cjs artifacts/public-site artifacts/unpublished-json
