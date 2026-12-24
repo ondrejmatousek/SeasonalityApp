@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "tag": "generated-data",
-  "asset": "site-20261224200010-fe00e243c130.tar.gz",
-  "sha256": "fe00e243c130e79e583386bce452c23f9168c3baa33c79adc4f1397b0cdc57ed",
-  "bytes": 43933254,
-  "manifestSha256": "fd0163bdc8c25b15827c8df14b29931b3ef7b3fd9a7908ab56961678ada50e0c",
-  "createdAt": "2026-12-24T20:00:10.304Z"
+  "asset": "site-20261224202948-a377945573de.tar.gz",
+  "sha256": "a377945573de8eb201a98db1ebaa00486a64167d7358a2ae266d2186df5f3eee",
+  "bytes": 44002261,
+  "manifestSha256": "7977125cfd9e9527f02f56b51817cd365686d43f09e8353902c86f06f341fa1b",
+  "createdAt": "2026-12-24T20:29:48.905Z"
 }

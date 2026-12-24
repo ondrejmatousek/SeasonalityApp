@@ -5,11 +5,11 @@
       "schemaVersion": 1,
       "status": "ok",
       "runDate": "2026-12-24",
-      "runStartedAt": "2026-12-24T18:48:31.727Z",
-      "runFinishedAt": "2026-12-24T18:58:14.501Z",
-      "sourceCommit": "810d641f4410d9be52e7dd7fbf7d5222b046a0cf",
-      "workflowUrl": "https://github.com/ondrejmatousek/SeasonalityApp/actions/runs/51646753283",
-      "marketDailyFetchedAt": "2026-12-24T18:48:29.6921581+00:00",
+      "runStartedAt": "2026-12-24T20:16:33.304Z",
+      "runFinishedAt": "2026-12-24T20:29:48.191Z",
+      "sourceCommit": "2a997cae47312df40da152fddf386bcd8783d623",
+      "workflowUrl": "https://github.com/ondrejmatousek/SeasonalityApp/actions/runs/51659824629",
+      "marketDailyFetchedAt": "2026-12-24T20:16:31.1281539+00:00",
       "market": {
         "status": "ok",
         "received": 48,
@@ -17,13 +17,13 @@
         "duplicates": null,
         "failed": 0,
         "failedSymbols": [],
-        "inputSha256": "29f0e69362a35f2dc25012b145dddc36bbecb9682ec054400fef635b2f4b1714"
+        "inputSha256": "86d843aafaa68465c2041d8eb05d68e1502b4f4797a1c4b5a69f3a804fb40d49"
       },
       "stocks": {
         "status": "ok",
         "refresh": {
-          "startedAt": "2026-12-24T18:49:20.2202371+00:00",
-          "finishedAt": "2026-12-24T18:57:33.7170583+00:00",
+          "startedAt": "2026-12-24T20:16:39.7899978+00:00",
+          "finishedAt": "2026-12-24T20:28:39.7348778+00:00",
           "attempted": 457,
           "yahooSucceeded": [
             "DBC",
@@ -489,7 +489,7 @@
           "fallbackSucceeded": [],
           "failedSymbols": []
         },
-        "snapshotAt": "2026-12-24T18:57:45.293Z",
+        "snapshotAt": "2026-12-24T20:28:54.622Z",
         "lastBarDate": "2026-12-24"
       },
       "cot": {
@@ -588,12 +588,12 @@
       "mode": "live",
       "eligibleForPublication": true,
       "dukascopyDaily": {
-        "observedAt": "2026-12-24T18:48:29.6921581+00:00",
-        "inputSha256": "29f0e69362a35f2dc25012b145dddc36bbecb9682ec054400fef635b2f4b1714",
+        "observedAt": "2026-12-24T20:16:31.1281539+00:00",
+        "inputSha256": "86d843aafaa68465c2041d8eb05d68e1502b4f4797a1c4b5a69f3a804fb40d49",
         "seedSha256": "a6db6d8006ac3558d00f86175313acb58320e30e80f9d3c7b70a38443cc6155e"
       },
-      "durationSeconds": 583,
-      "staleAfter": "2026-12-26T06:58:14.501Z",
+      "durationSeconds": 795,
+      "staleAfter": "2026-12-26T08:29:48.191Z",
       "publication": "Generated files prepared for commit; hosting remains separate"
     },
     {
