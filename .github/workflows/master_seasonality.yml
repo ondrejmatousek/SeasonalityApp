@@ -10,6 +10,7 @@ on:
     paths-ignore:
       - 'data/generated/**'
       - 'data/market-state/**'
+      - 'data/stocks/**'
       - 'data/market-daily/**'
       - 'artifacts/daily-health/**'
   workflow_dispatch:

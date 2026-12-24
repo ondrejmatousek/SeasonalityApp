@@ -1,0 +1,57 @@
+name: Stock strategies
+# Ranking of S&P 500 companies, waiting weekly zones and the forward test. Uses no SQL and shares nothing with the other daily jobs.
+on:
+  schedule:
+    # Before every US session. Monday's run adds zones confirmed by the finished week.
+    - cron: '11 5 * * 1-6'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Store the ledger and publish the result; off only calculates and checks
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: stock-strategies
+  cancel-in-progress: false
+env:
+  STOCK_DATA: artifacts/stock-daily
+jobs:
+  stocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'master' || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check forward-test rules
+        run: |
+          node Tools/stocks/checks.cjs
+          echo "WEEK=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+      - name: Company reports change slowly, download them once a week
+        uses: actions/cache@v4
+        with:
+          path: artifacts/stock-daily/facts
+          key: stock-facts-${{ env.WEEK }}
+      - name: Download prices and reports, rank companies and update the ledger
+        run: |
+          node Tools/stock-strategy/fetch.cjs --current
+          node Tools/stock-strategy/fundamentals.cjs
+          node Tools/stocks/daily.cjs --build
+      - name: Store the ledger and publish the result
+        id: publish
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/stocks/daily.cjs --publish
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ${{ steps.publish.outcome == 'success' && 'stocks-publication' || 'stocks-trial' }}
+          path: artifacts/stocks/
+          retention-days: 30

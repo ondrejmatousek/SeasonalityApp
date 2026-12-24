@@ -14,4 +14,6 @@ public sealed class DataController : Controller
     public IActionResult PaperTrading() => View();
     [HttpGet("/backtesting/")]
     public IActionResult Backtesting() => View();
+    [HttpGet("/stocks/")]
+    public IActionResult Stocks() => View();
 }

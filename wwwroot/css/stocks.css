@@ -1,0 +1,17 @@
+#stocks-body h2 { margin-top: 36px; }
+#stocks .lab-table th, #stocks .lab-table td { padding: 10px; }
+#stocks .lab-table td { white-space: nowrap; }
+#stocks-ranking td:nth-child(2) { white-space: normal; }
+#stocks .fm-modal-header { background: #171c1f; }
+#stocks [hidden] { display: none !important; }
+#stocks .paper-summary span, #stocks .paper-summary small, #stocks td small { display: block; color: #aebbc3; }
+#stocks td small { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stocks .stocks-up { color: #34d399; }
+#stocks .stocks-down { color: #fb7185; }
+#stocks .stocks-more { margin: 12px 0; }
+#stocks details { margin: 20px 0; }
+#stocks li { margin: 10px 0; overflow-wrap: anywhere; }
+.stocks-holdings { display: flex; flex-wrap: wrap; gap: 8px; }
+.stocks-holdings span { padding: 8px 12px; border: 1px solid #39464b; border-radius: 8px; background: #20282b; }
+#stocks-modal { width: min(1200px, 97vw); max-width: 97vw; max-height: 94vh; overflow: auto; padding: 20px; border: 1px solid #39464b; border-radius: 12px; color: #dce5e9; background: #171c1f; }
+#stocks-modal::backdrop { background: #000a; }

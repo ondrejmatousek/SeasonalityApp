@@ -266,5 +266,13 @@ public sealed class StaticSiteExporter(SeasonalityDbContext db, IWebHostEnvironm
             new TempDataDictionary(http, tempData), backtestWriter, new HtmlHelperOptions()));
         Directory.CreateDirectory(Path.Combine(directory, "backtesting"));
         await File.WriteAllTextAsync(Path.Combine(directory, "backtesting", "index.html"), backtestWriter.ToString());
+        var stocksView = views.GetView(null, "/Views/Data/Stocks.cshtml", true);
+        if (!stocksView.Success) throw new InvalidOperationException("Stocks view not found.");
+        using var stocksWriter = new StringWriter();
+        await stocksView.View.RenderAsync(new ViewContext(action, stocksView.View,
+            new ViewDataDictionary(metadata, new ModelStateDictionary()),
+            new TempDataDictionary(http, tempData), stocksWriter, new HtmlHelperOptions()));
+        Directory.CreateDirectory(Path.Combine(directory, "stocks"));
+        await File.WriteAllTextAsync(Path.Combine(directory, "stocks", "index.html"), stocksWriter.ToString());
     }
 }
