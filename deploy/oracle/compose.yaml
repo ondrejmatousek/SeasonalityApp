@@ -1,0 +1,17 @@
+name: seasonality
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp, /data, /config]
+    ports: ["127.0.0.1:4178:8080"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The parent folder is mounted so that switching the "current" link is visible at once.
+      - /srv/seasonality/www:/srv/www:ro
+    mem_limit: 256m
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }

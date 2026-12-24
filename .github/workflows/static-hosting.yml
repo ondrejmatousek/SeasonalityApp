@@ -15,6 +15,7 @@ on:
       - 'Services/StaticSiteExporter.cs'
       - 'data/generated/site-release.json'
       - 'Tools/generated-site.cjs'
+      - 'Tools/hosted-site.cjs'
       - 'Tools/stocks/**'
       - 'artifacts/daily-health/**'
       - '.github/workflows/static-hosting.yml'
@@ -32,7 +33,7 @@ on:
       - 'Services/AssetClassification.cs'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # uploads the finished website package
   actions: read
 jobs:
   publication:
@@ -133,6 +134,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node Tools/stocks/host.cjs artifacts/public-site
       - name: Exclude obsolete generated JSON from the free hosting bundle
+        id: verified
         run: |
           node Tools/prune-static-output.cjs artifacts/public-site artifacts/unpublished-json
           node Tools/static-site-checks.cjs artifacts/public-site
@@ -155,3 +157,9 @@ jobs:
           skip_app_build: true
           skip_api_build: true
           production_branch: master
+      - name: Publish the finished website for the Oracle server
+        # Independent of Azure: either host can fail without stopping the other.
+        if: ${{ !cancelled() && steps.verified.outcome == 'success' && github.ref == 'refs/heads/master' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node Tools/hosted-site.cjs artifacts/public-site

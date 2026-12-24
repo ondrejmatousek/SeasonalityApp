@@ -4,3 +4,4 @@ data/market-daily/migration-evidence/** -text
 docs/research/market-structure-order-blocks-fm.pine -text
 docs/research/daily-outlook-work-export-2026-10-19.md -text
 wwwroot/js/fm-order-blocks.js text eol=lf
+deploy/oracle/* text eol=lf
