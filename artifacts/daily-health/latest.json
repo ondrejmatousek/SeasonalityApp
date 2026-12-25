@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "status": "ok",
-  "runDate": "2026-12-24",
-  "runStartedAt": "2026-12-24T20:16:33.304Z",
-  "runFinishedAt": "2026-12-24T20:29:48.191Z",
-  "sourceCommit": "2a997cae47312df40da152fddf386bcd8783d623",
-  "workflowUrl": "https://github.com/ondrejmatousek/SeasonalityApp/actions/runs/51659824629",
-  "marketDailyFetchedAt": "2026-12-24T20:16:31.1281539+00:00",
+  "runDate": "2026-12-25",
+  "runStartedAt": "2026-12-25T11:07:46.518Z",
+  "runFinishedAt": "2026-12-25T11:19:18.163Z",
+  "sourceCommit": "9c80ce06b705114670bd7863948ea909fe954d6b",
+  "workflowUrl": "https://github.com/ondrejmatousek/SeasonalityApp/actions/runs/51775148959",
+  "marketDailyFetchedAt": "2026-12-25T11:07:44.5376724+00:00",
   "market": {
     "status": "ok",
     "received": 48,
@@ -14,13 +14,13 @@
     "duplicates": null,
     "failed": 0,
     "failedSymbols": [],
-    "inputSha256": "86d843aafaa68465c2041d8eb05d68e1502b4f4797a1c4b5a69f3a804fb40d49"
+    "inputSha256": "a77fc742f649ca49bd45ff0d334accd325420524c337c3175fc04b222126b50e"
   },
   "stocks": {
     "status": "ok",
     "refresh": {
-      "startedAt": "2026-12-24T20:16:39.7899978+00:00",
-      "finishedAt": "2026-12-24T20:28:39.7348778+00:00",
+      "startedAt": "2026-12-25T11:08:39.1742866+00:00",
+      "finishedAt": "2026-12-25T11:18:22.2552596+00:00",
       "attempted": 457,
       "yahooSucceeded": [
         "DBC",
@@ -486,7 +486,7 @@
       "fallbackSucceeded": [],
       "failedSymbols": []
     },
-    "snapshotAt": "2026-12-24T20:28:54.622Z",
+    "snapshotAt": "2026-12-25T11:18:35.524Z",
     "lastBarDate": "2026-12-24"
   },
   "cot": {
@@ -506,9 +506,9 @@
   "staticExport": {
     "status": "ok"
   },
-  "seasonalityCandidates": 119,
-  "zoneCandidates": 237,
-  "screenerRows": 119,
+  "seasonalityCandidates": 123,
+  "zoneCandidates": 236,
+  "screenerRows": 123,
   "instrumentChecks": [
     {
       "symbol": "AAPL",
@@ -524,7 +524,7 @@
       "symbol": "EURUSD",
       "historicalSource": "data/market-history/dukascopy-d1-v1.json.gz",
       "dailySource": "Direct Dukascopy GitHub Actions collection",
-      "lastBarDate": "2026-12-23",
+      "lastBarDate": "2026-12-24",
       "seasonalitySource": "dukascopy-bid:DUKASCOPY:EUR-USD",
       "htfSource": "dukascopy-bid:DUKASCOPY:EUR-USD",
       "provider": "Dukascopy",
@@ -535,7 +535,7 @@
       "symbol": "NDX",
       "historicalSource": "data/market-history/dukascopy-d1-v1.json.gz",
       "dailySource": "Direct Dukascopy GitHub Actions collection",
-      "lastBarDate": "2026-12-23",
+      "lastBarDate": "2026-12-24",
       "seasonalitySource": "dukascopy-bid:DUKASCOPY:USATECH.IDX-USD",
       "htfSource": "dukascopy-bid:DUKASCOPY:USATECH.IDX-USD",
       "provider": "Dukascopy",
@@ -546,7 +546,7 @@
       "symbol": "SPX",
       "historicalSource": "data/market-history/dukascopy-d1-v1.json.gz",
       "dailySource": "Direct Dukascopy GitHub Actions collection",
-      "lastBarDate": "2026-12-23",
+      "lastBarDate": "2026-12-24",
       "seasonalitySource": "dukascopy-bid:DUKASCOPY:USA500.IDX-USD",
       "htfSource": "dukascopy-bid:DUKASCOPY:USA500.IDX-USD",
       "provider": "Dukascopy",
@@ -557,7 +557,7 @@
       "symbol": "XAUUSD",
       "historicalSource": "data/market-history/dukascopy-d1-v1.json.gz",
       "dailySource": "Direct Dukascopy GitHub Actions collection",
-      "lastBarDate": "2026-12-23",
+      "lastBarDate": "2026-12-24",
       "seasonalitySource": "dukascopy-bid:DUKASCOPY:XAU-USD",
       "htfSource": "dukascopy-bid:DUKASCOPY:XAU-USD",
       "provider": "Dukascopy",
@@ -568,7 +568,7 @@
       "symbol": "WTI",
       "historicalSource": "data/market-history/dukascopy-d1-v1.json.gz",
       "dailySource": "Direct Dukascopy GitHub Actions collection",
-      "lastBarDate": "2026-12-23",
+      "lastBarDate": "2026-12-24",
       "lastSessionDate": null,
       "sessionDateBasis": null,
       "lastBarTimestamp": null,
@@ -585,11 +585,11 @@
   "mode": "live",
   "eligibleForPublication": true,
   "dukascopyDaily": {
-    "observedAt": "2026-12-24T20:16:31.1281539+00:00",
-    "inputSha256": "86d843aafaa68465c2041d8eb05d68e1502b4f4797a1c4b5a69f3a804fb40d49",
+    "observedAt": "2026-12-25T11:07:44.5376724+00:00",
+    "inputSha256": "a77fc742f649ca49bd45ff0d334accd325420524c337c3175fc04b222126b50e",
     "seedSha256": "a6db6d8006ac3558d00f86175313acb58320e30e80f9d3c7b70a38443cc6155e"
   },
-  "durationSeconds": 795,
-  "staleAfter": "2026-12-26T08:29:48.191Z",
+  "durationSeconds": 692,
+  "staleAfter": "2026-12-26T23:19:18.163Z",
   "publication": "Generated files prepared for commit; hosting remains separate"
 }
