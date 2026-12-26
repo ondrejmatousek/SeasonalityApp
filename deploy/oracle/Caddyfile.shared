@@ -1,6 +1,6 @@
 
-# Seasonality App: static website, updated by seasonality-update.timer.
-seasonality.138-2-189-34.sslip.io {
+# Seasonality App: static website, updated by the seasonality-job timers.
+seasonalityapp.8a02bd22.nip.io, seasonality.138-2-189-34.sslip.io {
     encode zstd gzip
     reverse_proxy 127.0.0.1:4178
 }

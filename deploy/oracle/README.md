@@ -1,6 +1,6 @@
 # Seasonality App na Oracle Cloud
 
-Web: https://seasonality.138-2-189-34.sslip.io (server sdílený s TradeReplay, WildSpirit a DDFactory).
+Web: https://seasonalityapp.8a02bd22.nip.io, funguje i starší https://seasonality.138-2-189-34.sslip.io (server sdílený s TradeReplay, WildSpirit a DDFactory).
 
 Na serveru běží web, databáze i všechny výpočty. GitHub drží jen kód, kontroly kódu a hlídání webu. Azure se nepoužívá.
 
