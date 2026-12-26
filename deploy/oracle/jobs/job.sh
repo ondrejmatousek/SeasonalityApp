@@ -67,7 +67,7 @@ cot() {
   build SeasonalityApp.slnx
   dotnet run --project Tools/CotChecks/CotChecks.csproj -c Release
   node Tools/databases.cjs --restore cot
-  ConnectionStrings__DefaultConnection="Data Source=$DB/cot.sqlite" dotnet bin/Release/net10.0/SeasonalityApp.dll --refresh-cot-export --output artifacts/cot-refresh | grep -vE 'SELECT|FROM|WHERE|ORDER|Executed' || test "${PIPESTATUS[0]}" = 0
+  ConnectionStrings__DefaultConnection="Data Source=$DB/cot.sqlite" dotnet bin/Release/net10.0/SeasonalityApp.dll --refresh-cot-export --output artifacts/cot-refresh
   node Tools/cot-refresh.cjs --stage
   node Tools/build-screener.cjs artifacts/cot-site
   node Tools/build-opportunities.cjs artifacts/cot-site
