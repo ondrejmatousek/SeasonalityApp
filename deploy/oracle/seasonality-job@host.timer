@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild the website when the code on GitHub changed
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=15min
+
+[Install]
+WantedBy=timers.target

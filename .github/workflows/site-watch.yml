@@ -1,0 +1,15 @@
+# The calculations run on the Oracle server. This only looks at the public website; a failed run sends an e-mail.
+name: Website watch
+on:
+  schedule:
+    - cron: '30 8,20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node Tools/site-watch.cjs

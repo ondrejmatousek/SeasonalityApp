@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const LIVE = 'https://delightful-ground-010f3d910.5.azurestaticapps.net/data/stocks/latest.json';
+const LIVE = require('../site-origin.cjs') + '/data/stocks/latest.json';
 const valid = text => { try { const r = JSON.parse(text); return r.schemaVersion === 1 && r.companies.length > 400 && Array.isArray(r.swing.waiting); } catch { return false; } };
 async function main(site) {
     const target = path.join(site, 'data/stocks/latest.json'), folder = 'artifacts/stocks-download';

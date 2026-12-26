@@ -98,17 +98,18 @@
  async function load(){
   if(refresh.disabled)return;refresh.disabled=true;
   if(audit)auditSource='cached';
-  const pending=[true,true,true,true,true],errors=['','','','',''];
+  const liveAudit=root.dataset.auditUrl||null,pending=[true,true,true,!!liveAudit,true],errors=['','','','',''];
   function update(){
    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague'}).format(new Date());
    dailyStateText=(latest?(latest.runDate!==today?'Pro dnešní den zatím není uložený report analytiky. ':'')+(displayState(latest)==='failed'&&latest.status!=='failed'?'Pozor: poslední report je neaktuální. ':'')+'Poslední D1 analytika: '+time(latest.runFinishedAt)+'. ':pending[0]||pending[1]?'Načítám D1 reporty… ':'')+errors.slice(0,3).filter(Boolean).join(' ')+(pending[2]?' Ověřuji manifest publikace…':'');
    auditPending=pending[3]||pending[4];
-   auditState.textContent=audit?.ready?(auditSource==='live'?'Živý SQL audit k ':auditSource==='published'?'Uložená zveřejněná kopie SQL auditu k ':'Poslední načtená kopie SQL auditu k ')+time(audit.asOf)+' · nejvýše '+audit.limitPerSource+' dávek z každého zdroje.'+(auditSource==='live'?'':pending[3]?' Živé API se ještě načítá.':' Živé API není dostupné; tato kopie nepotvrzuje novější příjmy. '+errors[3]):auditPending?'Načítám SQL audit D1/H4… Dostupné D1 reporty lze prohlížet už nyní.':'SQL audit D1/H4 není dostupný. Stav sběru není ověřený. '+errors.slice(3).filter(Boolean).join(' ');
+   auditState.textContent=audit?.ready?(auditSource==='live'?'Živý SQL audit k ':auditSource==='published'?'Uložená zveřejněná kopie SQL auditu k ':'Poslední načtená kopie SQL auditu k ')+time(audit.asOf)+' · nejvýše '+audit.limitPerSource+' dávek z každého zdroje.'+(auditSource==='live'?'':!liveAudit?' Jde o historii dřívějšího sběru z TradingView, ten skončil v listopadu 2026.':pending[3]?' Živé API se ještě načítá.':' Živé API není dostupné; tato kopie nepotvrzuje novější příjmy. '+errors[3]):auditPending?'Načítám SQL audit D1/H4… Dostupné D1 reporty lze prohlížet už nyní.':'SQL audit D1/H4 není dostupný. Stav sběru není ověřený. '+errors.slice(3).filter(Boolean).join(' ');
    render();
   }
-  const urls=['/artifacts/daily-health/latest.json','/artifacts/daily-health/history.json','/data/manifest.json',root.dataset.auditUrl,'/data/data-runs/receipts.json'];
+  const urls=['/artifacts/daily-health/latest.json','/artifacts/daily-health/history.json','/data/manifest.json',liveAudit,'/data/data-runs/receipts.json'];
   update();
   try{await Promise.allSettled(urls.map(async(url,i)=>{
+   if(!url)return;
    try{
     const data=await json(url,i===3?35000:12000);
     if(i===0){if(data.schemaVersion!==1)throw Error('Nepodporovaný formát reportu.');latest=data;}

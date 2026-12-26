@@ -1,0 +1,11 @@
+[Unit]
+Description=Seasonality calculation: %i
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/seasonality/app
+ExecStart=/usr/bin/docker compose --profile jobs run --rm -T --name seasonality-job-%i jobs %i
+ExecStopPost=-/usr/bin/docker rm -f seasonality-job-%i
+TimeoutStartSec=3h

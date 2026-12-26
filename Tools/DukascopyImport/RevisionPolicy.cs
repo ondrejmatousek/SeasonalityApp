@@ -1,51 +1,60 @@
+using Microsoft.Data.Sqlite;
+
 // Provider corrections are audit evidence. Published bars retain their first observation.
+// Decimals are stored as canonical text by Microsoft.Data.Sqlite, so text comparison equals numeric comparison.
 internal static class RevisionPolicy
 {
     public const string Schema = """
-            IF SCHEMA_ID('dukascopy') IS NULL EXEC('CREATE SCHEMA dukascopy');
-            IF OBJECT_ID('dukascopy.Collections','U') IS NULL CREATE TABLE dukascopy.Collections(
-                Id char(64) PRIMARY KEY,ObservedAt datetimeoffset NOT NULL,ReceivedAt datetimeoffset NOT NULL DEFAULT SYSUTCDATETIME(),CollectionUtf8 varbinary(max) NOT NULL);
-            IF OBJECT_ID('dukascopy.Sources','U') IS NULL CREATE TABLE dukascopy.Sources(
-                Sha256 char(64) PRIMARY KEY,PayloadUtf8 varbinary(max) NOT NULL);
-            IF OBJECT_ID('dukascopy.Bars','U') IS NULL CREATE TABLE dukascopy.Bars(
-                Symbol varchar(16) NOT NULL,Interval varchar(2) NOT NULL CHECK(Interval IN('H4','D1')),StartUnix bigint NOT NULL,
-                [Open] decimal(28,10) NOT NULL,[High] decimal(28,10) NOT NULL,[Low] decimal(28,10) NOT NULL,[Close] decimal(28,10) NOT NULL,Volume decimal(28,10) NOT NULL,
-                CollectionId char(64) NOT NULL REFERENCES dukascopy.Collections(Id),PRIMARY KEY(Symbol,Interval,StartUnix));
-            IF OBJECT_ID('dukascopy.Revisions','U') IS NULL CREATE TABLE dukascopy.Revisions(
-                CollectionId char(64) NOT NULL REFERENCES dukascopy.Collections(Id),
-                Symbol varchar(16) NOT NULL,Interval varchar(2) NOT NULL,StartUnix bigint NOT NULL,
-                OriginalCollectionId char(64) NOT NULL REFERENCES dukascopy.Collections(Id),
-                OriginalOpen decimal(28,10) NOT NULL,OriginalHigh decimal(28,10) NOT NULL,OriginalLow decimal(28,10) NOT NULL,OriginalClose decimal(28,10) NOT NULL,OriginalVolume decimal(28,10) NOT NULL,
-                RevisedOpen decimal(28,10) NOT NULL,RevisedHigh decimal(28,10) NOT NULL,RevisedLow decimal(28,10) NOT NULL,RevisedClose decimal(28,10) NOT NULL,RevisedVolume decimal(28,10) NOT NULL,
-                RecordedAt datetimeoffset NOT NULL DEFAULT SYSUTCDATETIME(),
-                PRIMARY KEY(CollectionId,Symbol,Interval,StartUnix),
-                FOREIGN KEY(Symbol,Interval,StartUnix) REFERENCES dukascopy.Bars(Symbol,Interval,StartUnix));
-            CREATE TABLE #Incoming(Symbol varchar(16),Interval varchar(2),StartUnix bigint,[Open] decimal(28,10),[High] decimal(28,10),[Low] decimal(28,10),[Close] decimal(28,10),Volume decimal(28,10),PRIMARY KEY(Symbol,Interval,StartUnix));
-
+            CREATE TABLE IF NOT EXISTS Collections(Id TEXT NOT NULL PRIMARY KEY,ObservedAt TEXT NOT NULL,ReceivedAt TEXT NOT NULL) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS Bars(
+                Symbol TEXT NOT NULL,Interval TEXT NOT NULL CHECK(Interval IN('H4','D1')),StartUnix INTEGER NOT NULL,
+                Open TEXT NOT NULL,High TEXT NOT NULL,Low TEXT NOT NULL,Close TEXT NOT NULL,Volume TEXT NOT NULL,
+                CollectionId TEXT NOT NULL REFERENCES Collections(Id),PRIMARY KEY(Symbol,Interval,StartUnix)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS Revisions(
+                CollectionId TEXT NOT NULL REFERENCES Collections(Id),Symbol TEXT NOT NULL,Interval TEXT NOT NULL,StartUnix INTEGER NOT NULL,
+                OriginalCollectionId TEXT NOT NULL REFERENCES Collections(Id),
+                OriginalOpen TEXT NOT NULL,OriginalHigh TEXT NOT NULL,OriginalLow TEXT NOT NULL,OriginalClose TEXT NOT NULL,OriginalVolume TEXT NOT NULL,
+                RevisedOpen TEXT NOT NULL,RevisedHigh TEXT NOT NULL,RevisedLow TEXT NOT NULL,RevisedClose TEXT NOT NULL,RevisedVolume TEXT NOT NULL,
+                RecordedAt TEXT NOT NULL,PRIMARY KEY(CollectionId,Symbol,Interval,StartUnix),
+                FOREIGN KEY(Symbol,Interval,StartUnix) REFERENCES Bars(Symbol,Interval,StartUnix)) WITHOUT ROWID;
         """;
-    public const string Commit = """
-            DECLARE @lock int;
-            EXEC @lock=sys.sp_getapplock @Resource='Dukascopy:Commit',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=30000;
-            IF @lock<0 THROW 50001,'Dukascopy writer lock unavailable',1;
-            IF NOT EXISTS(SELECT 1 FROM dukascopy.Collections WHERE Id=@id)
-                INSERT dukascopy.Collections(Id,ObservedAt,CollectionUtf8) VALUES(@id,@observed,@bytes);
-            DECLARE @observedRevisions int,@recordedRevisions int,@insertedBars int;
-            SELECT @observedRevisions=COUNT(*) FROM #Incoming i
-                JOIN dukascopy.Bars b ON b.Symbol=i.Symbol AND b.Interval=i.Interval AND b.StartUnix=i.StartUnix
-                WHERE b.[Open]<>i.[Open] OR b.[High]<>i.[High] OR b.[Low]<>i.[Low] OR b.[Close]<>i.[Close];
-            INSERT dukascopy.Revisions(CollectionId,Symbol,Interval,StartUnix,OriginalCollectionId,
-                OriginalOpen,OriginalHigh,OriginalLow,OriginalClose,OriginalVolume,
-                RevisedOpen,RevisedHigh,RevisedLow,RevisedClose,RevisedVolume)
-            SELECT @id,b.Symbol,b.Interval,b.StartUnix,b.CollectionId,
-                b.[Open],b.[High],b.[Low],b.[Close],b.Volume,i.[Open],i.[High],i.[Low],i.[Close],i.Volume
-            FROM #Incoming i JOIN dukascopy.Bars b ON b.Symbol=i.Symbol AND b.Interval=i.Interval AND b.StartUnix=i.StartUnix
-            WHERE (b.[Open]<>i.[Open] OR b.[High]<>i.[High] OR b.[Low]<>i.[Low] OR b.[Close]<>i.[Close])
-                AND NOT EXISTS(SELECT 1 FROM dukascopy.Revisions r WHERE r.CollectionId=@id AND r.Symbol=i.Symbol AND r.Interval=i.Interval AND r.StartUnix=i.StartUnix);
-            SET @recordedRevisions=@@ROWCOUNT;
-            INSERT dukascopy.Bars SELECT i.*,@id FROM #Incoming i WHERE NOT EXISTS(
-                SELECT 1 FROM dukascopy.Bars b WHERE b.Symbol=i.Symbol AND b.Interval=i.Interval AND b.StartUnix=i.StartUnix);
-            SET @insertedBars=@@ROWCOUNT;
-            SELECT @insertedBars,@observedRevisions,@recordedRevisions;
+    private const string Changed = "(b.Open<>i.Open OR b.High<>i.High OR b.Low<>i.Low OR b.Close<>i.Close)";
+    private const string Same = "b.Symbol=i.Symbol AND b.Interval=i.Interval AND b.StartUnix=i.StartUnix";
 
-        """;
+    public sealed record Bar(string Symbol, string Interval, long StartUnix, decimal Open, decimal High, decimal Low, decimal Close, decimal Volume);
+
+    // The caller owns the transaction, so a later failure undoes everything.
+    public static (int inserted, int observed, int recorded) Commit(SqliteConnection db, SqliteTransaction tx, string id, DateTimeOffset observedAt, IEnumerable<Bar> bars)
+    {
+        int Run(string sql, params (string, object)[] values)
+        {
+            using var command = db.CreateCommand();
+            command.Transaction = tx; command.CommandText = sql;
+            foreach (var (name, value) in values) command.Parameters.AddWithValue(name, value);
+            return command.ExecuteNonQuery();
+        }
+        Run("CREATE TEMP TABLE IF NOT EXISTS Incoming(Symbol TEXT,Interval TEXT,StartUnix INTEGER,Open TEXT,High TEXT,Low TEXT,Close TEXT,Volume TEXT,PRIMARY KEY(Symbol,Interval,StartUnix)); DELETE FROM Incoming;");
+        using (var insert = db.CreateCommand())
+        {
+            insert.Transaction = tx; insert.CommandText = "INSERT INTO Incoming VALUES($s,$i,$t,$o,$h,$l,$c,$v)";
+            var p = new[] { "$s", "$i", "$t", "$o", "$h", "$l", "$c", "$v" }.Select(name => insert.Parameters.Add(new SqliteParameter { ParameterName = name })).ToArray();
+            foreach (var b in bars)
+            {
+                object[] values = [b.Symbol, b.Interval, b.StartUnix, b.Open, b.High, b.Low, b.Close, b.Volume];
+                for (var n = 0; n < p.Length; n++) p[n].Value = values[n];
+                insert.ExecuteNonQuery();
+            }
+        }
+        var now = DateTimeOffset.UtcNow;
+        Run("INSERT OR IGNORE INTO Collections VALUES($id,$observed,$now)", ("$id", id), ("$observed", observedAt), ("$now", now));
+        using var count = db.CreateCommand();
+        count.Transaction = tx; count.CommandText = $"SELECT COUNT(*) FROM Incoming i JOIN Bars b ON {Same} WHERE {Changed}";
+        var observed = Convert.ToInt32(count.ExecuteScalar());
+        var recorded = Run($"""
+            INSERT OR IGNORE INTO Revisions SELECT $id,b.Symbol,b.Interval,b.StartUnix,b.CollectionId,b.Open,b.High,b.Low,b.Close,b.Volume,i.Open,i.High,i.Low,i.Close,i.Volume,$now
+            FROM Incoming i JOIN Bars b ON {Same} WHERE {Changed}
+            """, ("$id", id), ("$now", now));
+        var inserted = Run($"INSERT INTO Bars SELECT i.*,$id FROM Incoming i WHERE NOT EXISTS(SELECT 1 FROM Bars b WHERE {Same})", ("$id", id));
+        return (inserted, observed, recorded);
+    }
 }

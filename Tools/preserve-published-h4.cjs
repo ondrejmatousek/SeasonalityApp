@@ -5,7 +5,7 @@ const { createHash } = require('node:crypto');
 const { saveManifest } = require('./apply-market-sources.cjs');
 const { extraFx } = require('../wwwroot/js/cfd-instruments.js');
 
-const origin = 'https://delightful-ground-010f3d910.5.azurestaticapps.net';
+const origin = require('./site-origin.cjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 

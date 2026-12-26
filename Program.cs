@@ -97,14 +97,17 @@ var connection = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required.");
 var refreshingCot = args.Contains("--refresh-cot-export", StringComparer.Ordinal);
 var exporting = args.Contains("--export-static", StringComparer.OrdinalIgnoreCase) || refreshingCot;
-if (exporting)
+// The daily and COT runs use SQLite files restored by Tools/databases.cjs.
+static bool IsFile(string value) => value.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase) && value.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase);
+if (exporting && !IsFile(connection))
 {
     // A paused serverless SQL database can need more than 30 seconds to resume.
     var exportConnection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { ConnectTimeout = 120 };
     connection = exportConnection.ConnectionString;
 }
 
-builder.Services.AddDbContext<SeasonalityDbContext>(options => options.UseSqlServer(connection, sql =>
+if (IsFile(connection)) builder.Services.AddDbContext<SeasonalityDbContext>(options => options.UseSqlite(connection));
+else builder.Services.AddDbContext<SeasonalityDbContext>(options => options.UseSqlServer(connection, sql =>
 {
     sql.EnableRetryOnFailure(8, TimeSpan.FromSeconds(30), refreshingCot ? new[] { -2 } : null);
     if (exporting) sql.CommandTimeout(180);
@@ -191,7 +194,7 @@ using (var scope = app.Services.CreateScope())
         return;
     }
     await db.Database.EnsureCreatedAsync();
-    if (string.IsNullOrWhiteSpace(cotConnection)) await db.EnsureCotSchemaAsync();
+    if (string.IsNullOrWhiteSpace(cotConnection) && !IsFile(connection)) await db.EnsureCotSchemaAsync();
     if (args.Contains("--update-missing-once", StringComparer.OrdinalIgnoreCase))
     {
         await scope.ServiceProvider.GetRequiredService<SeasonalityService>().UpdateMissingAsync();

@@ -1,8 +1,7 @@
-using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 static class Store
 {
@@ -44,25 +43,20 @@ static class Store
         {
             string Arg(string k){var i=Array.IndexOf(args,k);return i>=0&&i+1<args.Length?args[i+1]:throw new ArgumentException("Missing "+k);}
             if(args.Contains("--validate")){using var j=JsonDocument.Parse(await File.ReadAllTextAsync(Arg("--validate")));using var old=args.Contains("--previous")?JsonDocument.Parse(await File.ReadAllTextAsync(Arg("--previous"))):null;Validate(j.RootElement.GetProperty("state"),old?.RootElement.GetProperty("state"));Console.WriteLine("Paper state validation passed.");return 0;}
-            var cs=Environment.GetEnvironmentVariable("SEASONALITY_H4_SQL_CONNECTION")??throw new InvalidOperationException("Paper SQL connection required.");var target=new SqlConnectionStringBuilder(cs){ConnectTimeout=120};
-            if(target.InitialCatalog is not ("seasonality-free-20261022" or "seasonality-free-h4-20261118")||!new[]{"seasonality.database.windows.net","tcp:seasonality.database.windows.net","seasonality.database.windows.net,1433","tcp:seasonality.database.windows.net,1433"}.Contains(target.DataSource,StringComparer.OrdinalIgnoreCase))throw new InvalidOperationException("Unexpected paper SQL target.");
             var restoring=args.Contains("--restore-published");
-            if(restoring&&(target.InitialCatalog!="seasonality-free-h4-20261118"||Arg("--confirm-database")!=target.InitialCatalog))
-                throw new InvalidOperationException("Explicit recovery H4 database confirmation required.");
-            await using var db=new SqlConnection(target.ConnectionString);await db.OpenAsync();
+            var path=Path.GetFullPath(Arg("--database"));if(!File.Exists(path))throw new InvalidOperationException("Restore the market database first.");
+            await using var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,Mode=SqliteOpenMode.ReadWrite,Pooling=false}.ConnectionString);await db.OpenAsync();
+            SqliteCommand Command(string sql,SqliteTransaction? t=null){var q=db.CreateCommand();q.CommandText=sql;q.Transaction=t;return q;}
             if(args.Contains("--ensure-schema"))
             {
                 const string ddl="""
-                IF SCHEMA_ID('paper_h4') IS NULL EXEC('CREATE SCHEMA paper_h4');
-                IF OBJECT_ID('paper_h4.State','U') IS NULL CREATE TABLE paper_h4.State(
-                  Id int NOT NULL PRIMARY KEY CHECK(Id=1),Revision bigint NOT NULL,StateJson nvarchar(max) NOT NULL CHECK(ISJSON(StateJson)=1),StateSha256 char(64) NOT NULL,UpdatedAt datetimeoffset NOT NULL);
-                IF OBJECT_ID('paper_h4.Events','U') IS NULL CREATE TABLE paper_h4.Events(
-                  Sequence bigint NOT NULL PRIMARY KEY,Id char(64) NOT NULL UNIQUE,SetupId char(64) NOT NULL,Kind varchar(32) NOT NULL,At datetimeoffset NOT NULL,EventJson nvarchar(max) NOT NULL CHECK(ISJSON(EventJson)=1));
+                CREATE TABLE IF NOT EXISTS PaperState(Id INTEGER NOT NULL PRIMARY KEY CHECK(Id=1),Revision INTEGER NOT NULL,StateJson TEXT NOT NULL CHECK(json_valid(StateJson)),StateSha256 TEXT NOT NULL,UpdatedAt TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS PaperEvents(Sequence INTEGER NOT NULL PRIMARY KEY,Id TEXT NOT NULL UNIQUE,SetupId TEXT NOT NULL,Kind TEXT NOT NULL,At TEXT NOT NULL,EventJson TEXT NOT NULL CHECK(json_valid(EventJson)));
                 """;
-                await using var create=new SqlCommand(ddl,db){CommandTimeout=120};await create.ExecuteNonQueryAsync();
+                await using var create=Command(ddl);await create.ExecuteNonQueryAsync();
             }
             long revision=0;string? raw=null;string? sha=null;
-            await using(var read=new SqlCommand("SELECT Revision,StateJson,StateSha256 FROM paper_h4.State WHERE Id=1",db)){await using var r=await read.ExecuteReaderAsync();if(await r.ReadAsync()){revision=r.GetInt64(0);raw=r.GetString(1);sha=r.GetString(2);if(Hash(raw)!=sha)throw new InvalidDataException("Paper SQL state hash mismatch.");}}
+            await using(var read=Command("SELECT Revision,StateJson,StateSha256 FROM PaperState WHERE Id=1")){await using var r=await read.ExecuteReaderAsync();if(await r.ReadAsync()){revision=r.GetInt64(0);raw=r.GetString(1);sha=r.GetString(2);if(Hash(raw)!=sha)throw new InvalidDataException("Paper SQL state hash mismatch.");}}
             if(args.Contains("--load")){await Output(Arg("--output"),revision,raw,sha);Console.WriteLine(JsonSerializer.Serialize(new{revision,initialized=raw is not null}));return 0;}
             if(!restoring&&!args.Contains("--save"))throw new ArgumentException("Paper load/save required.");
             var input=await File.ReadAllTextAsync(Arg(restoring?"--restore-published":"--save"));if(Encoding.UTF8.GetByteCount(input)>16*1024*1024)throw new InvalidDataException("Paper state size limit.");using var next=JsonDocument.Parse(input,new JsonDocumentOptions{MaxDepth=64});var expected=restoring?0:next.RootElement.GetProperty("expectedRevision").GetInt64();var state=next.RootElement.GetProperty("state");
@@ -70,8 +64,8 @@ static class Store
             var restoredHash=restoring?next.RootElement.GetProperty("stateSha256").GetString():null;
             if(restoring&&(restoredRevision<=0||Hash(state.GetRawText())!=restoredHash))
                 throw new InvalidDataException("Published paper state hash or revision mismatch.");
-            await using var tx=(SqlTransaction)await db.BeginTransactionAsync(IsolationLevel.Serializable);
-            await using(var locked=new SqlCommand("SELECT Revision,StateJson FROM paper_h4.State WITH(UPDLOCK,HOLDLOCK) WHERE Id=1",db,tx)){await using var r=await locked.ExecuteReaderAsync();revision=0;raw=null;if(await r.ReadAsync()){revision=r.GetInt64(0);raw=r.GetString(1);}}
+            await using var tx=db.BeginTransaction();
+            await using(var locked=Command("SELECT Revision,StateJson FROM PaperState WHERE Id=1",tx)){await using var r=await locked.ExecuteReaderAsync();revision=0;raw=null;if(await r.ReadAsync()){revision=r.GetInt64(0);raw=r.GetString(1);}}
             if(restoring&&revision==restoredRevision&&raw is not null&&Hash(raw)==restoredHash)
             {
                 await tx.CommitAsync();
@@ -83,14 +77,14 @@ static class Store
             var oldCount=previous?.RootElement.GetProperty("events").GetArrayLength()??0;
             foreach(var e in state.GetProperty("events").EnumerateArray().Skip(oldCount))
             {
-                await using var insert=new SqlCommand("INSERT INTO paper_h4.Events(Sequence,Id,SetupId,Kind,At,EventJson) VALUES(@n,@id,@s,@k,@at,@json)",db,tx);
+                await using var insert=Command("INSERT INTO PaperEvents(Sequence,Id,SetupId,Kind,At,EventJson) VALUES(@n,@id,@s,@k,@at,@json)",tx);
                 insert.Parameters.AddWithValue("@n",e.GetProperty("sequence").GetInt64());insert.Parameters.AddWithValue("@id",e.GetProperty("id").GetString()!);insert.Parameters.AddWithValue("@s",e.GetProperty("setupId").GetString()!);insert.Parameters.AddWithValue("@k",e.GetProperty("kind").GetString()!);insert.Parameters.AddWithValue("@at",DateTimeOffset.Parse(e.GetProperty("at").GetString()!));insert.Parameters.AddWithValue("@json",e.GetRawText());await insert.ExecuteNonQueryAsync();
             }
             raw=state.GetRawText();sha=Hash(raw);revision=restoring?restoredRevision:revision+1;
-            await using(var write=new SqlCommand("IF EXISTS(SELECT 1 FROM paper_h4.State WHERE Id=1) UPDATE paper_h4.State SET Revision=@r,StateJson=@j,StateSha256=@h,UpdatedAt=SYSUTCDATETIME() WHERE Id=1; ELSE INSERT paper_h4.State VALUES(1,@r,@j,@h,SYSUTCDATETIME());",db,tx)){write.Parameters.AddWithValue("@r",revision);write.Parameters.AddWithValue("@j",raw);write.Parameters.AddWithValue("@h",sha);await write.ExecuteNonQueryAsync();}
+            await using(var write=Command("INSERT INTO PaperState VALUES(1,@r,@j,@h,@now) ON CONFLICT(Id) DO UPDATE SET Revision=@r,StateJson=@j,StateSha256=@h,UpdatedAt=@now",tx)){write.Parameters.AddWithValue("@r",revision);write.Parameters.AddWithValue("@now",DateTimeOffset.UtcNow);write.Parameters.AddWithValue("@j",raw);write.Parameters.AddWithValue("@h",sha);await write.ExecuteNonQueryAsync();}
             await tx.CommitAsync();await Output(Arg("--output"),revision,raw,sha);Console.WriteLine(JsonSerializer.Serialize(new{revision,persisted=true,setups=state.GetProperty("setups").GetArrayLength(),events=state.GetProperty("events").GetArrayLength()}));return 0;
         }
-        catch(Exception e){Console.Error.WriteLine(JsonSerializer.Serialize(new{failed=true,type=e.GetType().Name,reason=e is SqlException?"Paper SQL operation failed":e.Message}));return 1;}
+        catch(Exception e){Console.Error.WriteLine(JsonSerializer.Serialize(new{failed=true,type=e.GetType().Name,reason=e.Message}));return 1;}
     }
     static async Task Output(string path,long revision,string? raw,string? sha)
     {Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);using var j=raw is null?null:JsonDocument.Parse(raw);await File.WriteAllTextAsync(path,JsonSerializer.Serialize(new{schemaVersion=1,revision,stateSha256=sha,state=(JsonElement?)j?.RootElement}),new UTF8Encoding(false));}

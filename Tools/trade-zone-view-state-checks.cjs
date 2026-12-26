@@ -9,6 +9,6 @@ const h4=S.freshness(snapshot,'H4',null,Date.parse(at));assert.equal(h4.stale,fa
 assert.equal(S.freshness(snapshot,'D1',null,Date.parse(at)).stale,true,'Do not disguise older D1');
 assert.equal(S.freshness(snapshot,'H4',null,Date.parse('2026-11-10T09:00:00Z')).stale,true);
 assert.equal(S.freshness(snapshot,'H4',['GBPUSD'],Date.parse(at)).stale,true,'Missing selected scope is not fresh');
-for(const file of ['Views/Seasonality/Index.cshtml','Views/Shared/_Layout.cshtml','wwwroot/js/cot.js','.github/workflows/static-hosting.yml'])assert.doesNotMatch(fs.readFileSync(file,'utf8'),/swing-srajer|market-swing-view|market-tab-swing|Swing Honzy/);
+for(const file of ['Views/Seasonality/Index.cshtml','Views/Shared/_Layout.cshtml','wwwroot/js/cot.js','deploy/oracle/jobs/job.sh'])assert.doesNotMatch(fs.readFileSync(file,'utf8'),/swing-srajer|market-swing-view|market-tab-swing|Swing Honzy/);
 for(const file of ['wwwroot/js/fm-order-blocks.js','wwwroot/js/fm-trade-zones.js','wwwroot/js/h4-paper.js'])assert.ok(fs.existsSync(file),'Preserve shared detector and papertrading');
 console.log('PASS: independent context identity, price freshness per timeframe, removed Swing navigation, preserved shared models.');
