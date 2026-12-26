@@ -22,6 +22,8 @@ public sealed class SeasonalityDbContext(DbContextOptions<SeasonalityDbContext> 
             entity.Property(x => x.AssetKey).HasMaxLength(32).IsRequired();
             entity.Property(x => x.Source).HasMaxLength(40).IsRequired();
             entity.Property(x => x.Close).HasPrecision(20, 8);
+            // SQLite does not enforce the scale; keep the same eight decimals as the original SQL column.
+            if (Database.IsSqlite()) entity.Property(x => x.Close).HasConversion(value => decimal.Round(value, 8, MidpointRounding.AwayFromZero), value => value);
         });
     }
 

@@ -1,0 +1,81 @@
+# Regression checks of the application code. Calculations and the website run on the Oracle server (deploy/oracle).
+name: Application checks
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - 'data/generated/**'
+      - 'data/market-state/**'
+      - 'data/stocks/**'
+      - 'data/market-daily/**'
+      - 'artifacts/daily-health/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read #This is required for actions/checkout
+      actions: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore TradingView state and prepare read-only market bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          node Tools/market-history-seed.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Could not restore audited TradingView seed' }
+          node Tools/prepare-market-sources.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Could not prepare market bundle' }
+
+      - name: Set up .NET Core
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Build with dotnet
+        run: dotnet build --configuration Release
+
+      - name: Database files and candle revisions
+        run: |
+          node Tools/databases-checks.cjs
+          dotnet run --project Tools/DukascopyImport/DukascopyImport.csproj -c Release -- --self-test
+
+      - name: Completed Yahoo sessions and WTI display date regressions
+        run: |
+          dotnet run --project Tools/PriceImportChecks/PriceImportChecks.csproj -c Release
+          node Tools/market-date-checks.cjs
+
+      - name: Isolated HTTP probe regression (no SQL or external requests)
+        run: node Tools/market-daily-probe-checks.cjs
+
+      - name: Read-only market admission regression (isolated histories, no production writes)
+        run: node Tools/market-daily-preflight-checks.cjs
+
+      - name: Checkout-independent SQL worker baseline regression
+        run: node Tools/market-daily-sql-worker-checks.cjs
+
+      - name: SQL publication evidence and generation safety regression
+        run: node Tools/market-daily-sql-publication-checks.cjs
+
+      - name: Isolated MCP OAuth resource regression (no SQL or external requests)
+        run: dotnet run --project Tools/MarketMcpChecks/MarketMcpChecks.csproj -c Release
+
+      - name: Isolated Auth0 MCP resource regression (no SQL or external requests)
+        run: dotnet run --project Tools/MarketMcpChecks/MarketMcpChecks.csproj -c Release -- --auth0
+      - name: H4 ingestion boundary and scoped MCP regression (no SQL or provider requests)
+        run: |
+          dotnet run --project Tools/H4SqlImport/H4SqlImport.csproj -c Release -- --h4-live-validation
+          dotnet run --project Tools/MarketMcpChecks/MarketMcpChecks.csproj -c Release -- --h4-discovery
+          node Tools/h4-zone-live-checks.cjs
+          dotnet run --project Tools/ZonePriceImport/ZonePriceImport.csproj -c Release -- --checks
+
+      - name: SQL wake-up GitHub App regression (ephemeral key, intercepted HTTP, no SQL)
+        run: dotnet run --project Tools/MarketTriggerChecks/MarketTriggerChecks.csproj -c Release

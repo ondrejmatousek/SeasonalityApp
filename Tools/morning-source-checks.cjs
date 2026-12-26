@@ -25,5 +25,5 @@ for(const [code,contract]of Object.entries(m.contracts))for(const url of Object.
 assert.ok(htf.prices.SPX.bars.every(b=>b.date>='1962-01-01'));
 assert.equal(opps.assets.find(a=>a.key==='XAUUSD').mapping.scope,'research');assert.equal(opps.assets.find(a=>a.key==='WTI').mapping.scope,'research');
 assert.equal(read(dir,m.assets.find(a=>a.key==='LEANHOGS').prices.path).prices.length,0);
-const workflow=fs.readFileSync('.github/workflows/seasonality-update.yml','utf8');assert.match(workflow,/cron: '0 4 \* \* \*'/);assert.match(workflow,/cron: '0 5 \* \* \*'/);assert.ok(!workflow.includes('static-web-apps-deploy'));
+const workflow=fs.readFileSync('.github/workflow-archive/seasonality-update.yml','utf8');assert.match(workflow,/cron: '0 4 \* \* \*'/);assert.match(workflow,/cron: '0 5 \* \* \*'/);assert.ok(!workflow.includes('static-web-apps-deploy'));
 console.log('PASS: representative real price files, 28 FX routed, stocks/ETF byte-identical and consumed by fresh seasonality metrics, research flags, unchanged COT files, SPX HTF boundary, DST-aware schedule without deploy.');

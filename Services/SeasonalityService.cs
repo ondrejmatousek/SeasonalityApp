@@ -702,6 +702,8 @@ public sealed class SeasonalityService
                     failedSymbols.Add(asset.Key);
                 }
             }
+            // Everything for this ticker is stored; keeping half a million rows tracked made every next ticker slower.
+            _context.ChangeTracker.Clear();
         }
 
         await _context.SaveChangesAsync(cancellationToken);

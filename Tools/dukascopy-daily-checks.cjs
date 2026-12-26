@@ -54,7 +54,7 @@ assert.equal(ui.steps(report, { dukascopyDaily: daily }).at(-1).status, 'served'
 assert.equal(ui.steps(report, { dukascopyDaily: { ...daily, inputSha256: 'x' } }).at(-1).status, 'unknown');
 assert.equal(ui.steps(report, {}).at(-1).status, 'unknown');
 
-const retired = fs.readFileSync('.github/workflows/seasonality-update.yml', 'utf8');
+const retired = fs.readFileSync('.github/workflow-archive/seasonality-update.yml', 'utf8');
 assert.doesNotMatch(retired, /^\s+- cron:/m, 'The retired collector workflow must not be scheduled');
-assert.match(fs.readFileSync('.github/workflows/dukascopy-daily.yml', 'utf8'), /^\s+- cron:/m);
+assert.match(fs.readFileSync('deploy/oracle/seasonality-job@daily.timer', 'utf8'), /^OnCalendar=/m);
 console.log(`PASS: Dukascopy seed, SQL overlap, complete-year gate, ${connected.length} connected markets and exact publication provenance.`);

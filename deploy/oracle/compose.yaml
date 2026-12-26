@@ -15,3 +15,26 @@ services:
       - /srv/seasonality/www:/srv/www:ro
     mem_limit: 256m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+  jobs:
+    profiles: [jobs]
+    image: seasonality-jobs
+    build: ./jobs
+    user: "${SEASONALITY_UID:?}:${SEASONALITY_GID:?}"
+    network_mode: host
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 5g
+    cpus: 1.5
+    environment:
+      # The website container on this server; independent of the public address.
+      SITE_ORIGIN: http://127.0.0.1:4178
+      IF_CHANGED: ${IF_CHANGED:-true}
+      PUBLISH: ${PUBLISH:-true}
+      FORCE: ${FORCE:-false}
+      UPSTREAM_REF: ${UPSTREAM_REF:-master}
+    volumes:
+      - ${SEASONALITY_ROOT:-/srv/seasonality}/state:/state
+      - ${SEASONALITY_ROOT:-/srv/seasonality}/www:/www
+      - /srv/seasonality/work:/work
+      - /srv/seasonality/cache:/cache
+    logging: { driver: none }

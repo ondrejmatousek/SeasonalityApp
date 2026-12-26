@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// The jobs store packages with "gh release". On this server the same commands keep them in a private folder; nothing goes to GitHub.
+const fs = require('node:fs'), path = require('node:path');
+const [group, action, tag, ...rest] = process.argv.slice(2), folder = path.join(process.env.SEASONALITY_STORE, tag || '');
+const fail = message => { console.error('local store: ' + message); process.exit(1); };
+if (group !== 'release' || !/^[a-z-]+$/.test(tag || '')) fail('unsupported command');
+const option = name => { const i = rest.indexOf(name); return i < 0 ? null : rest[i + 1]; };
+if (action !== 'create' && !fs.existsSync(folder)) fail('release not found: ' + tag);
+if (action === 'create') fs.mkdirSync(folder, { recursive: true });
+else if (action === 'view') console.log(JSON.stringify({ tagName: tag, assets: fs.readdirSync(folder).filter(name => !name.endsWith('.part')).map(name => ({ name, state: 'uploaded' })) }));
+else if (action === 'upload') for (const file of rest.filter(item => !item.startsWith('--'))) {
+    const target = path.join(folder, path.basename(file));
+    if (fs.existsSync(target) && !rest.includes('--clobber')) fail('already exists: ' + path.basename(file));
+    fs.copyFileSync(file, target + '.part');
+    const handle = fs.openSync(target + '.part', 'r+'); fs.fsyncSync(handle); fs.closeSync(handle);
+    fs.renameSync(target + '.part', target);
+}
+else if (action === 'download') {
+    const name = path.basename(option('--pattern') || ''), target = option('--dir') || '.';
+    if (!name || !fs.existsSync(path.join(folder, name))) fail('no asset ' + name);
+    fs.mkdirSync(target, { recursive: true });
+    fs.copyFileSync(path.join(folder, name), path.join(target, name));
+}
+else if (action === 'delete-asset') fs.rmSync(path.join(folder, path.basename(rest[0])));
+else fail('unsupported action ' + action);
