@@ -1,35 +1,60 @@
 # Seasonality App na Oracle Cloud
 
-Adresa: https://seasonality.138-2-189-34.sslip.io (server sdílený s TradeReplay, WildSpirit a DDFactory).
+Web: https://seasonality.138-2-189-34.sslip.io (server sdílený s TradeReplay, WildSpirit a DDFactory).
 
-Běží tu hotový statický web i se všemi daty. Výpočty dál dělá GitHub Actions a databáze zůstávají v Azure SQL. Web na Azure běží souběžně jako záloha.
+Na serveru běží web, databáze i všechny výpočty. GitHub drží jen kód, kontroly kódu a hlídání webu. Azure se nepoužívá.
 
-| Část | Kde |
+| Část | Kde na serveru |
 |---|---|
-| Web a data | `/srv/seasonality/www/current` (odkaz na jednu ze 3 posledních verzí v `releases`) |
-| Aktualizace | `/srv/seasonality/app/update.py`, `seasonality-update.timer` každých 5 minut |
-| Kontejner | Compose projekt `seasonality` v `/srv/seasonality/app`, `127.0.0.1:4178` |
-| HTTPS | sdílené Caddy, blok `Caddyfile.shared` přidaný do `/srv/tradereplay/deploy/Caddyfile` |
+| Nasazené soubory | `/srv/seasonality/app` (obsah této složky a `.env` s číslem uživatele) |
+| Web | kontejner `seasonality-web-1`, `127.0.0.1:4178`, složka `/srv/seasonality/www/current` |
+| Databáze | `/srv/seasonality/state/releases/databases`, soubory SQLite, posledních 14 verzí od každé |
+| Zveřejněná data a historie | `/srv/seasonality/state/repository.git` a `state/releases` |
+| Úlohy | `seasonality-job@<úloha>.timer`, jednorázový kontejner `seasonality-jobs` |
+| Archiv z Azure SQL | `/srv/seasonality/archive/azure-sql-2026-12-26`, úplná kopie všech pěti databází |
 
-GitHub po všech kontrolách nahraje web do vydání `hosted-site`. Server si ho sám stáhne, ověří kontrolní součet a přepne na něj najednou. GitHub nemá k serveru žádný přístup. Když se stažení nepovede, běží dál předchozí verze.
+## Úlohy (časy UTC)
+
+| Úloha | Kdy | Co dělá |
+|---|---|---|
+| `collect` | po–pá 02:23 a pak po čtyřech hodinách | svíčky Dukascopy a H4 papertrading |
+| `daily` | denně 03:41 | ceny akcií, sezónnost, screener |
+| `stocks` | po–so 05:11 | sekce Akcie |
+| `cot` | pá 20–22, so 01:15 a 04:15, ne a po 21:45 | COT reporty, jen když vyšly nové |
+| `host` | každých 15 minut | přestaví web, jen když se na GitHubu změnil kód |
+
+Úlohy běží vždy po jedné. Každá začíná z čisté kopie, a když selže, databáze i web zůstanou v posledním dobrém stavu. Změna kódu v `master` se na webu objeví sama do 15 minut.
 
 ```sh
-systemctl list-timers seasonality-update.timer
-sudo journalctl -u seasonality-update -n 20 --no-pager
-sudo systemctl start seasonality-update.service      # aktualizovat hned
-cd /srv/seasonality/app && sudo docker compose ps
+systemctl list-timers 'seasonality-*'
+sudo journalctl -u seasonality-job@daily -n 50 --no-pager
+sudo systemctl start seasonality-job@daily         # spustit hned
 ```
 
-Návrat k předchozí verzi: zastavit časovač a přepnout odkaz, jinak se nová verze znovu stáhne.
+Když web přestane odpovídat nebo data zestárnou, spadne na GitHubu běh „Website watch“ a přijde e-mail.
+
+## Návrat k dřívější verzi
+
+Web: `ls /srv/seasonality/www/releases` a potom `sudo -u seasonality ln -sfn releases/<verze> /srv/seasonality/www/current`. Další úspěšná úloha zveřejní novou verzi.
+
+Databáze: vadnou nejnovější verzi v `state/releases/databases` přesunout jinam. Úlohy si vždy berou nejnovější soubor podle názvu.
+
+## Změna souborů v této složce
 
 ```sh
-sudo systemctl stop seasonality-update.timer
-ls /srv/seasonality/www/releases
-sudo -u seasonality ln -sfn releases/<verze> /srv/seasonality/www/current
+git -c core.autocrlf=false archive --format=tar HEAD:deploy/oracle | ssh ubuntu@138.2.189.34 'sudo tar -xf - --no-same-owner -C /srv/seasonality/app'
 ```
 
-Změna `/srv/tradereplay/deploy/Caddyfile` se bez výpadku načte takto (běžící kontejner nemusí vidět změnu připojeného souboru, proto se posílá dovnitř):
+Na serveru pak podle toho, co se změnilo: `sudo docker build -t seasonality-jobs jobs`, `sudo docker compose up -d web`, nebo zkopírovat `seasonality-job@*` do `/etc/systemd/system` a spustit `sudo systemctl daemon-reload`.
+
+## Vlastní doména
+
+1. U registrátora nastavit záznam `A` na `138.2.189.34`.
+2. V bloku Seasonality v `/srv/tradereplay/deploy/Caddyfile` přidat doménu před stávající adresu, oddělenou čárkou. Certifikát si Caddy vyřídí samo.
+3. Načíst nastavení bez výpadku:
 
 ```sh
 sudo docker exec -i tradereplay-caddy-1 sh -c 'cat > /tmp/Caddyfile && caddy validate --adapter caddyfile --config /tmp/Caddyfile && caddy reload --adapter caddyfile --config /tmp/Caddyfile' < /srv/tradereplay/deploy/Caddyfile
 ```
+
+4. Adresu změnit v `Tools/site-origin.cjs`.
